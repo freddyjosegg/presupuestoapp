@@ -42,6 +42,23 @@
             
             <!-- Header Actions -->
             <div class="header-actions">
+                <button id="btnThemeToggle" class="btn-theme-toggle" title="Alternar tema claro/oscuro" aria-label="Cambiar tema">
+                    <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                    <svg class="theme-icon-sun hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                </button>
+
                 <button id="btnHelp" class="btn-help" title="Manual de Uso y Video Demostrativo">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="help-icon">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
@@ -68,8 +85,15 @@
 
                 <!-- Input Form Card -->
                 <div class="card form-card">
-                    <div class="card-header">
+                    <div class="card-header form-card-header">
                         <h2>Datos del Envío</h2>
+                        <button type="button" class="btn-reset" id="btnReset" title="Limpiar formulario para nueva cotización">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                                <path d="M3 3v5h5" />
+                            </svg>
+                            <span>Nueva Cotización</span>
+                        </button>
                     </div>
                     
                     <div class="form-grid">
@@ -117,7 +141,7 @@
                         <div class="form-group">
                             <label for="weightInput">Peso Físico (kg)</label>
                             <div class="input-with-unit">
-                                <input type="number" id="weightInput" min="0" step="0.001" value="0.0">
+                                <input type="number" id="weightInput" min="0" step="0.001" value="0.0" inputmode="decimal">
                                 <span class="unit">kg</span>
                             </div>
                         </div>
@@ -125,7 +149,7 @@
                         <!-- Quantity of Packages (Bultos) -->
                         <div class="form-group">
                             <label for="bultosCount">Cantidad de Bultos</label>
-                            <input type="number" id="bultosCount" min="1" step="1" value="1">
+                            <input type="number" id="bultosCount" min="1" step="1" value="1" inputmode="numeric">
                         </div>
 
                         <!-- Dimensions / Cubit (Largo x Ancho x Alto) -->
@@ -133,15 +157,15 @@
                             <label>Dimensiones para Peso Volumétrico (Opcional)</label>
                             <div class="dimensions-grid">
                                 <div class="dim-input">
-                                    <input type="number" id="dimLargo" placeholder="Largo" min="0" step="0.1">
+                                    <input type="number" id="dimLargo" placeholder="Largo" min="0" step="0.1" inputmode="decimal">
                                     <span class="dim-unit">cm</span>
                                 </div>
                                 <div class="dim-input">
-                                    <input type="number" id="dimAncho" placeholder="Ancho" min="0" step="0.1">
+                                    <input type="number" id="dimAncho" placeholder="Ancho" min="0" step="0.1" inputmode="decimal">
                                     <span class="dim-unit">cm</span>
                                 </div>
                                 <div class="dim-input">
-                                    <input type="number" id="dimAlto" placeholder="Alto" min="0" step="0.1">
+                                    <input type="number" id="dimAlto" placeholder="Alto" min="0" step="0.1" inputmode="decimal">
                                     <span class="dim-unit">cm</span>
                                 </div>
                             </div>
@@ -157,7 +181,7 @@
                             <label for="declaredValue">Valor Declarado de Mercancía</label>
                             <div class="input-with-unit">
                                 <span class="currency-symbol">$</span>
-                                <input type="number" id="declaredValue" min="0" step="0.01" value="55.00">
+                                <input type="number" id="declaredValue" min="0" step="0.01" value="55.00" inputmode="decimal">
                             </div>
                         </div>
 
@@ -166,7 +190,7 @@
                             <label for="exchangeRate">Tasa de Cambio ($ -> Bs.)</label>
                             <div class="input-with-unit">
                                 <span class="currency-symbol">Bs.</span>
-                                <input type="number" id="exchangeRate" min="0.01" step="0.01" placeholder="Ingrese tasa...">
+                                <input type="number" id="exchangeRate" min="0.01" step="0.01" placeholder="Ingrese tasa..." inputmode="decimal">
                                 <button type="button" class="btn-fetch-rate" id="btnFetchRate" title="Obtener tasa oficial (BCV)">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
@@ -246,7 +270,7 @@
                             </div>
                             <div class="service-input-group">
                                 <span class="currency-symbol">$</span>
-                                <input type="number" id="embalajeInput" min="0" step="0.01" value="0.00" placeholder="0.00">
+                                <input type="number" id="embalajeInput" min="0" step="0.01" value="0.00" placeholder="0.00" inputmode="decimal">
                             </div>
                         </div>
 
@@ -256,7 +280,7 @@
                                 <p>Aplica descuento porcentual directo.</p>
                             </div>
                             <div class="discount-input-group">
-                                <input type="number" id="discountPercent" min="0" max="100" step="1" value="0">
+                                <input type="number" id="discountPercent" min="0" max="100" step="1" value="0" inputmode="numeric">
                                 <span class="unit">%</span>
                             </div>
                         </div>

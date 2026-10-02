@@ -39,7 +39,7 @@
 }
 
 @media (prefers-color-scheme: light) {
-    :root {
+    :root:not([data-theme="dark"]) {
         /* Aerocav light mode overrides */
         --bg-app: #f8fafc;
         --bg-card: rgba(255, 255, 255, 0.9);
@@ -66,6 +66,66 @@
         
         --bg-gradient: linear-gradient(135deg, rgba(211, 47, 47, 0.03) 0%, rgba(248, 250, 252, 0) 45%, rgba(248, 250, 252, 0) 55%, rgba(244, 63, 94, 0.02) 100%);
     }
+}
+
+:root[data-theme="light"] {
+    --bg-app: #f8fafc;
+    --bg-card: rgba(255, 255, 255, 0.9);
+    --border-color: rgba(15, 23, 42, 0.08);
+    
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    
+    --input-bg: #ffffff;
+    --input-border: rgba(15, 23, 42, 0.14);
+    --dropdown-bg: #ffffff;
+    --switch-bg: rgba(15, 23, 42, 0.12);
+    --cubing-bg: rgba(15, 23, 42, 0.02);
+    
+    --success: #047857;
+    --warning: #b45309;
+    
+    --card-shadow: 0 16px 36px rgba(15, 23, 42, 0.05);
+    
+    --receipt-bg: #f1f5f9;
+    --receipt-text: #0f172a;
+    --receipt-line: rgba(15, 23, 42, 0.08);
+    
+    --bg-gradient: linear-gradient(135deg, rgba(211, 47, 47, 0.03) 0%, rgba(248, 250, 252, 0) 45%, rgba(248, 250, 252, 0) 55%, rgba(244, 63, 94, 0.02) 100%);
+}
+
+:root[data-theme="dark"] {
+    --primary: #d32f2f;
+    --primary-hover: #b71c1c;
+    --primary-glow: rgba(211, 47, 47, 0.15);
+    
+    --bg-app: #080c14;
+    --bg-card: rgba(17, 22, 37, 0.75);
+    --border-color: rgba(255, 255, 255, 0.05);
+    
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    
+    --input-bg: rgba(255, 255, 255, 0.03);
+    --input-border: rgba(255, 255, 255, 0.08);
+    --dropdown-bg: #111827;
+    --switch-bg: rgba(255, 255, 255, 0.1);
+    --cubing-bg: rgba(255, 255, 255, 0.02);
+    
+    --success: #10b981;
+    --warning: #f59e0b;
+    --error: #ef4444;
+    --accent: #d32f2f;
+    
+    --card-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+    
+    --receipt-bg: #1e293b;
+    --receipt-text: #f8fafc;
+    --receipt-line: rgba(255, 255, 255, 0.1);
+    
+    --bg-gradient: linear-gradient(135deg, rgba(211, 47, 47, 0.06) 0%, rgba(8, 12, 20, 0) 45%, rgba(8, 12, 20, 0) 55%, rgba(244, 63, 94, 0.04) 100%);
 }
 
 /* Base Styles */
@@ -1868,6 +1928,78 @@ input[id="exchangeRate"].rate-warning {
     gap: 16px;
 }
 
+/* Theme Toggle Button */
+.btn-theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    outline: none;
+    flex-shrink: 0;
+}
+
+.btn-theme-toggle:hover {
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.15);
+    transform: translateY(-1px);
+}
+
+.btn-theme-toggle:active {
+    transform: translateY(1px);
+}
+
+.btn-theme-toggle svg {
+    width: 17px;
+    height: 17px;
+}
+
+/* Reset / Nueva Cotización Button */
+.form-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+}
+
+.btn-reset {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    padding: 5px 11px;
+    border-radius: var(--radius-sm);
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition-fast);
+    outline: none;
+}
+
+.btn-reset svg {
+    width: 13px;
+    height: 13px;
+}
+
+.btn-reset:hover {
+    color: var(--primary);
+    border-color: rgba(211, 47, 47, 0.3);
+    background: rgba(211, 47, 47, 0.05);
+}
+
+.btn-reset:active {
+    transform: scale(0.96);
+}
+
 /* Help Button Style */
 .btn-help {
     display: inline-flex;
@@ -2026,12 +2158,14 @@ input[id="exchangeRate"].rate-warning {
 }
 
 @media (prefers-color-scheme: light) {
-    .btn-help {
+    .btn-help,
+    .btn-theme-toggle {
         background: rgba(15, 23, 42, 0.03);
         border-color: rgba(15, 23, 42, 0.08);
         color: #475569;
     }
-    .btn-help:hover {
+    .btn-help:hover,
+    .btn-theme-toggle:hover {
         background: rgba(15, 23, 42, 0.06);
         color: #0f172a;
     }
@@ -2042,4 +2176,29 @@ input[id="exchangeRate"].rate-warning {
         background: rgba(15, 23, 42, 0.04);
         color: #0f172a;
     }
+}
+
+:root[data-theme="light"] .btn-help,
+:root[data-theme="light"] .btn-theme-toggle,
+:root[data-theme="light"] .btn-secondary {
+    background: rgba(15, 23, 42, 0.03);
+    border-color: rgba(15, 23, 42, 0.08);
+    color: #475569;
+}
+
+:root[data-theme="light"] .btn-help:hover,
+:root[data-theme="light"] .btn-theme-toggle:hover,
+:root[data-theme="light"] .btn-secondary:hover {
+    background: rgba(15, 23, 42, 0.06);
+    color: #0f172a;
+}
+
+:root[data-theme="light"] .dropdown-list {
+    border-color: rgba(15, 23, 42, 0.12);
+    box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.12);
+}
+
+:root[data-theme="light"] .excel-status-card {
+    background: rgba(15, 23, 42, 0.03);
+    border: 1px solid rgba(15, 23, 42, 0.04);
 }

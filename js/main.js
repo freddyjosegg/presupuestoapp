@@ -204,12 +204,81 @@ function setupPwaInstall() {
     });
 }
 
+// Setup Theme Toggle (Dark / Light)
+function setupThemeToggle() {
+    const btnToggle = document.getElementById('btnThemeToggle');
+    if (!btnToggle) return;
+    
+    const iconMoon = btnToggle.querySelector('.theme-icon-moon');
+    const iconSun = btnToggle.querySelector('.theme-icon-sun');
+    
+    const savedTheme = localStorage.getItem('presupuestoapp_theme');
+    const systemPrefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    
+    let currentTheme = savedTheme || (systemPrefersDark ? 'dark' : 'light');
+    applyTheme(currentTheme);
+    
+    btnToggle.addEventListener('click', () => {
+        currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        applyTheme(currentTheme);
+        localStorage.setItem('presupuestoapp_theme', currentTheme);
+        showToast(`Tema ${currentTheme === 'dark' ? 'oscuro' : 'claro'} activado`);
+    });
+    
+    function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        if (theme === 'dark') {
+            if (iconMoon) iconMoon.classList.remove('hidden');
+            if (iconSun) iconSun.classList.add('hidden');
+        } else {
+            if (iconMoon) iconMoon.classList.add('hidden');
+            if (iconSun) iconSun.classList.remove('hidden');
+        }
+    }
+}
+
+// Setup Reset / Nueva Cotización Button
+function setupResetButton() {
+    const btnReset = document.getElementById('btnReset');
+    if (!btnReset) return;
+    
+    btnReset.addEventListener('click', () => {
+        destinationInput.value = '';
+        destinationInput.dataset.value = '';
+        
+        weightInput.value = '0.000';
+        bultosCount.value = '1';
+        dimLargo.value = '';
+        dimAncho.value = '';
+        dimAlto.value = '';
+        valCubaje.textContent = '0.00';
+        valPesoFinal.textContent = '0.00';
+        
+        declaredValue.value = '55.00';
+        if (embalajeInput) embalajeInput.value = '0.00';
+        discountPercent.value = '0';
+        
+        chkSeguro.checked = true;
+        chkCar.checked = false;
+        chkCarf.checked = false;
+        chkContenedor.checked = false;
+        
+        syncBultosList();
+        calculateAll();
+        
+        destinationInput.focus();
+        showToast('Formulario preparado para nueva cotización');
+    });
+}
+
 // Initialize Application
 window.addEventListener('DOMContentLoaded', () => {
     initApp();
 });
 
 async function initApp() {
+    setupThemeToggle();
+    setupResetButton();
     setupEventListeners();
     setupPwaInstall();
     registerServiceWorker();
@@ -428,6 +497,19 @@ function loadParsedData(data) {
 function populateDropdowns() {
     renderDropdownItems(appState.origins, originList, originInput);
     renderDropdownItems(appState.destinations, destinationList, destinationInput);
+    
+    // Restore saved origin if not already set
+    if (!originInput.dataset.value) {
+        const savedOriginCode = localStorage.getItem('presupuestoapp_origin');
+        if (savedOriginCode) {
+            const match = appState.origins.find(o => o.code === savedOriginCode);
+            if (match) {
+                originInput.value = `${match.name} (${match.code})`;
+                originInput.dataset.value = match.code;
+                onRouteChanged();
+            }
+        }
+    }
 }
 
 function renderDropdownItems(items, listEl, inputEl) {
@@ -448,6 +530,10 @@ function renderDropdownItems(items, listEl, inputEl) {
             inputEl.dataset.value = item.code;
             listEl.classList.remove('show');
             inputEl.parentElement.classList.remove('open');
+            
+            if (inputEl === originInput) {
+                localStorage.setItem('presupuestoapp_origin', item.code);
+            }
             
             // Trigger route analysis & calculation
             onRouteChanged();
@@ -796,6 +882,7 @@ function syncBultosList() {
         input.min = '0';
         input.step = '0.001';
         input.value = avgW.toFixed(3);
+        input.setAttribute('inputmode', 'decimal');
         
         // Listen to changes in individual inputs
         input.addEventListener('input', () => {
