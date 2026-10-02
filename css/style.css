@@ -43,17 +43,20 @@
         /* Aerocav light mode overrides */
         --bg-app: #f8fafc;
         --bg-card: rgba(255, 255, 255, 0.9);
-        --border-color: rgba(15, 23, 42, 0.06);
+        --border-color: rgba(15, 23, 42, 0.08);
         
         --text-primary: #0f172a;
         --text-secondary: #475569;
         --text-muted: #64748b;
         
         --input-bg: #ffffff;
-        --input-border: rgba(15, 23, 42, 0.1);
+        --input-border: rgba(15, 23, 42, 0.14);
         --dropdown-bg: #ffffff;
-        --switch-bg: rgba(15, 23, 42, 0.05);
+        --switch-bg: rgba(15, 23, 42, 0.12);
         --cubing-bg: rgba(15, 23, 42, 0.02);
+        
+        --success: #047857; /* WCAG AA compliant on light backgrounds */
+        --warning: #b45309; /* WCAG AA compliant on light backgrounds */
         
         --card-shadow: 0 16px 36px rgba(15, 23, 42, 0.05);
         
@@ -446,6 +449,21 @@ input[type="text"]:focus, input[type="number"]:focus {
     box-shadow: 0 0 0 3px var(--primary-glow);
 }
 
+::placeholder {
+    color: var(--text-muted);
+    opacity: 0.85;
+}
+
+/* Hide native number input spinners for clean decimal display */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+input[type="number"] {
+    -moz-appearance: textfield;
+}
+
 input:disabled {
     opacity: 0.45;
     cursor: not-allowed;
@@ -489,6 +507,10 @@ input:disabled {
 @media (prefers-color-scheme: light) {
     .dropdown-arrow-btn:hover {
         background: rgba(0, 0, 0, 0.03);
+    }
+    .dropdown-list {
+        border-color: rgba(15, 23, 42, 0.12);
+        box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.12);
     }
 }
 
@@ -677,6 +699,10 @@ input[id="exchangeRate"].rate-warning {
     color: var(--warning) !important;
 }
 
+.text-success {
+    color: var(--success) !important;
+}
+
 /* Route Info Card */
 .route-info-card {
     display: grid;
@@ -823,6 +849,7 @@ input[id="exchangeRate"].rate-warning {
     width: 40px;
     height: 22px;
     background-color: var(--switch-bg);
+    border: 1px solid var(--border-color);
     border-radius: 22px;
     transition: var(--transition-fast);
     flex-shrink: 0;
@@ -1260,7 +1287,7 @@ input[id="exchangeRate"].rate-warning {
     line-height: 1.2;
     margin-top: 1px;
     margin-bottom: 4px;
-    opacity: 0.85;
+    opacity: 0.95;
 }
 
 .total-row .igtf-subtext {
