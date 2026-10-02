@@ -99,6 +99,7 @@ const chkSeguro = document.getElementById('chkSeguro');
 const chkCar = document.getElementById('chkCar');
 const chkCarf = document.getElementById('chkCarf');
 const chkContenedor = document.getElementById('chkContenedor');
+const embalajeInput = document.getElementById('embalajeInput');
 const discountPercent = document.getElementById('discountPercent');
 const toggleBultosBtn = document.getElementById('toggleBultosBtn');
 const bultosCard = document.querySelector('.bultos-card');
@@ -557,9 +558,10 @@ function setupEventListeners() {
     const triggerInputs = [
         weightInput, bultosCount, dimLargo, dimAncho, dimAlto,
         declaredValue, exchangeRate, chkSeguro, chkCar, chkCarf,
-        chkContenedor, discountPercent
+        chkContenedor, embalajeInput, discountPercent
     ];
     triggerInputs.forEach(input => {
+        if (!input) return;
         input.addEventListener('input', () => {
             if (input === weightInput || input === bultosCount) {
                 syncBultosList();
@@ -588,6 +590,16 @@ function setupEventListeners() {
     weightInput.addEventListener('focus', () => {
         weightInput.select();
     });
+
+    if (embalajeInput) {
+        embalajeInput.addEventListener('blur', () => {
+            const val = Math.max(0, parseFloat(embalajeInput.value) || 0);
+            embalajeInput.value = val.toFixed(2);
+        });
+        embalajeInput.addEventListener('focus', () => {
+            embalajeInput.select();
+        });
+    }
     
     // Matrix selection clicks
     Object.keys(matrixCards).forEach(opt => {
@@ -845,6 +857,7 @@ function calculateAll() {
     const hasValidRate = !isNaN(exRate) && exRate > 0;
     const decVal = parseFloat(declaredValue.value) || 0;
     const discPercent = parseFloat(discountPercent.value) || 0;
+    const embalajeVal = Math.max(0, parseFloat(embalajeInput ? embalajeInput.value : 0) || 0);
     
     // Volumetric weight
     const largo = parseFloat(dimLargo.value) || 0;
@@ -871,10 +884,10 @@ function calculateAll() {
     
     // Calculate for each of the 4 combinations
     const results = {
-        origDir: runScenario('direccion', false, finalWeight, route.escala, decVal, discPercent, bCount, hasValidRate ? exRate : 0),
-        origAge: runScenario('agencia', false, finalWeight, route.escala, decVal, discPercent, bCount, hasValidRate ? exRate : 0),
-        destDir: runScenario('direccion', true, finalWeight, route.escala, decVal, discPercent, bCount, hasValidRate ? exRate : 0),
-        destAge: runScenario('agencia', true, finalWeight, route.escala, decVal, discPercent, bCount, hasValidRate ? exRate : 0)
+        origDir: runScenario('direccion', false, finalWeight, route.escala, decVal, discPercent, bCount, hasValidRate ? exRate : 0, embalajeVal),
+        origAge: runScenario('agencia', false, finalWeight, route.escala, decVal, discPercent, bCount, hasValidRate ? exRate : 0, embalajeVal),
+        destDir: runScenario('direccion', true, finalWeight, route.escala, decVal, discPercent, bCount, hasValidRate ? exRate : 0, embalajeVal),
+        destAge: runScenario('agencia', true, finalWeight, route.escala, decVal, discPercent, bCount, hasValidRate ? exRate : 0, embalajeVal)
     };
     
     // Store calculations in state for receipt rendering
@@ -901,7 +914,7 @@ function calculateAll() {
 }
 
 // Single scenario calculation formula engine (exactly mirroring Excel)
-function runScenario(tariffType, isCOD, weight, escala, declaredVal, discPercent, count, exRate) {
+function runScenario(tariffType, isCOD, weight, escala, declaredVal, discPercent, count, exRate, embalajeVal = 0) {
     const list = appState.tariffs[tariffType];
     
     // 1. Base Freight Lookup
@@ -949,9 +962,12 @@ function runScenario(tariffType, isCOD, weight, escala, declaredVal, discPercent
     
     // 7. Contenedor: 10% of Base Freight
     const containerVal = chkContenedor.checked ? (baseFreight * 0.1) : 0;
+
+    // 7.1 Embalajes Varios
+    const embalajeCost = roundUpDec(embalajeVal, 2);
     
     // 8. Subtotal (Base Imponible)
-    const subtotal = netFreight + tdgVal + gcdVal + carVal + carfVal + seguroVal + containerVal;
+    const subtotal = netFreight + tdgVal + gcdVal + carVal + carfVal + seguroVal + containerVal + embalajeCost;
     
     // 9. IVA (16%)
     // Excel: TRUNC(subtotal * 0.16, 3)
@@ -990,11 +1006,11 @@ function runScenario(tariffType, isCOD, weight, escala, declaredVal, discPercent
     // 13. Total Bs
     // Excel calcula el total en Bolívares convirtiendo y redondeando cada componente individualmente:
     // fleteBs = ROUNDUP(netFreight * exRate, 3)
-    // compBs = ROUNDUP((tdgVal + gcdVal + carVal + carfVal + seguroVal + containerVal) * exRate, 3)
+    // compBs = ROUNDUP((tdgVal + gcdVal + carVal + carfVal + seguroVal + containerVal + embalajeCost) * exRate, 3)
     // taxBs = ROUNDUP((ivaVal + franqueoVal) * exRate, 3)
     // totalBs = ROUNDUP(fleteBs + compBs + taxBs, 3), formateado a 2 decimales
     const fleteBs = roundUpDec(netFreight * exRate, 3);
-    const compBs = roundUpDec((tdgVal + gcdVal + carVal + carfVal + seguroVal + containerVal) * exRate, 3);
+    const compBs = roundUpDec((tdgVal + gcdVal + carVal + carfVal + seguroVal + containerVal + embalajeCost) * exRate, 3);
     const taxBs = roundUpDec((ivaVal + franqueoVal) * exRate, 3);
     
     const totalBsRaw = roundUpDec(fleteBs + compBs + taxBs, 3);
@@ -1011,6 +1027,7 @@ function runScenario(tariffType, isCOD, weight, escala, declaredVal, discPercent
         carfVal,
         seguroVal,
         containerVal,
+        embalajeVal: embalajeCost,
         subtotal,
         ivaVal,
         franqueoVal,
@@ -1040,6 +1057,8 @@ function clearMatrixPrices(hideRouteCard = true) {
     document.getElementById('itemIvaUSD').textContent = '$0.00';
     document.getElementById('itemFranqueoUSD').textContent = '$0.00';
     document.getElementById('itemFranqueoRow').classList.remove('hidden');
+    const itemEmbalajeRow = document.getElementById('itemEmbalajeRow');
+    if (itemEmbalajeRow) itemEmbalajeRow.classList.add('hidden');
     document.getElementById('itemIgtfUSD').textContent = '$0.00';
     document.getElementById('itemTotalUSD').innerHTML = `$0.00<span class="igtf-subtext">($0.00 con IGTF)</span>`;
     document.getElementById('itemTotalBs').textContent = 'Bs. 0,00';
@@ -1104,6 +1123,7 @@ function renderDetailedReceipt() {
     toggleReceiptRow('itemCarfRow', 'itemCarfUSD', res.carfVal);
     toggleReceiptRow('itemSeguroRow', 'itemSeguroUSD', res.seguroVal);
     toggleReceiptRow('itemContenedorRow', 'itemContenedorUSD', res.containerVal);
+    toggleReceiptRow('itemEmbalajeRow', 'itemEmbalajeUSD', res.embalajeVal);
     
     // 3. Taxes & Totals
     document.getElementById('itemSubtotalUSD').textContent = `$${roundHalfUp(res.subtotal, 2)}`;
@@ -1169,6 +1189,7 @@ function getSummaryText(opt) {
     if (res.carfVal > 0) text += `Acuse con Factura (CAR F): $${roundHalfUp(res.carfVal, 2)}\n`;
     if (res.seguroVal > 0) text += `Seguro de Mercancía: $${roundHalfUp(res.seguroVal, 2)}\n`;
     if (res.containerVal > 0) text += `Contenedor (10%): $${roundHalfUp(res.containerVal, 2)}\n`;
+    if (res.embalajeVal > 0) text += `Embalajes Varios: $${roundHalfUp(res.embalajeVal, 2)}\n`;
     text += `Subtotal Base: $${roundHalfUp(res.subtotal, 2)}\n`;
     if (res.ivaVal > 0) text += `IVA (16%): $${roundHalfUp(res.ivaVal, 2)}\n`;
     if (res.franqueoVal > 0) text += `Franqueo Postal (10%): $${roundHalfUp(res.franqueoVal, 2)}\n`;

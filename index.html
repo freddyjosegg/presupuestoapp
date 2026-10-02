@@ -181,6 +181,21 @@
                     </div>
                 </div>
 
+                <!-- Detailed Packages List Accordion (Right after Datos del Envío) -->
+                <div class="card bultos-card">
+                    <div class="card-header" id="toggleBultosBtn">
+                        <h2>Detalle de Bultos Individuales (Opcional)</h2>
+                        <svg class="arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 9l-7 7-7-7" /></svg>
+                    </div>
+                    <div class="bultos-content hidden" id="bultosContent">
+                        <p class="bultos-help">Ingresa el peso individual de cada bulto. El Franqueo Postal (10%) solo se calcula sobre los bultos menores o iguales a 30 kg.</p>
+                        <div class="bultos-list" id="bultosInputsContainer">
+                            <!-- Dynamically generated inputs -->
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-sm" id="btnSyncBultos">Sincronizar pesos iguales</button>
+                    </div>
+                </div>
+
                 <!-- Additional Services Card -->
                 <div class="card services-card">
                     <div class="card-header">
@@ -223,6 +238,18 @@
                             <span class="switch-slider"></span>
                         </label>
 
+                        <!-- Embalajes Varios -->
+                        <div class="service-input-container">
+                            <div class="service-input-label">
+                                <h3>Embalajes Varios</h3>
+                                <p>Monto adicional cobrado por embalaje.</p>
+                            </div>
+                            <div class="service-input-group">
+                                <span class="currency-symbol">$</span>
+                                <input type="number" id="embalajeInput" min="0" step="0.01" value="0.00" placeholder="0.00">
+                            </div>
+                        </div>
+
                         <div class="discount-container">
                             <div class="discount-label">
                                 <h3>Descuento Especial en Flete</h3>
@@ -233,21 +260,6 @@
                                 <span class="unit">%</span>
                             </div>
                         </div>
-                    </div>
-                </div>
-
-                <!-- Detailed Packages List Accordion -->
-                <div class="card bultos-card">
-                    <div class="card-header" id="toggleBultosBtn">
-                        <h2>Detalle de Bultos Individuales (Opcional)</h2>
-                        <svg class="arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 9l-7 7-7-7" /></svg>
-                    </div>
-                    <div class="bultos-content hidden" id="bultosContent">
-                        <p class="bultos-help">Ingresa el peso individual de cada bulto. El Franqueo Postal (10%) solo se calcula sobre los bultos menores o iguales a 30 kg.</p>
-                        <div class="bultos-list" id="bultosInputsContainer">
-                            <!-- Dynamically generated inputs -->
-                        </div>
-                        <button type="button" class="btn btn-secondary btn-sm" id="btnSyncBultos">Sincronizar pesos iguales</button>
                     </div>
                 </div>
             </section>
@@ -382,6 +394,10 @@
                             <div class="receipt-item" id="itemContenedorRow">
                                 <span>Contenedor</span>
                                 <span class="value usd" id="itemContenedorUSD">$0.00</span>
+                            </div>
+                            <div class="receipt-item" id="itemEmbalajeRow">
+                                <span>Embalajes Varios</span>
+                                <span class="value usd" id="itemEmbalajeUSD">$0.00</span>
                             </div>
                         </div>
 

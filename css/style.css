@@ -862,6 +862,47 @@ input[id="exchangeRate"].rate-warning {
     opacity: 0.75;
 }
 
+/* Service Input Box (Embalajes Varios) */
+.service-input-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.service-input-label h3 {
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.service-input-label p {
+    font-size: 0.7rem;
+    color: var(--text-secondary);
+}
+
+.service-input-group {
+    display: flex;
+    align-items: center;
+    width: 95px;
+    position: relative;
+    flex-shrink: 0;
+}
+
+.service-input-group input {
+    text-align: right;
+    padding: 8px 10px 8px 24px;
+}
+
+.service-input-group .currency-symbol {
+    position: absolute;
+    left: 10px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    pointer-events: none;
+}
+
 /* Discount Input Box */
 .discount-container {
     display: flex;

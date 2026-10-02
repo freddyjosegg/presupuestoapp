@@ -23,7 +23,7 @@ function roundUpDec(val, decimals = 3) {
     return res === 0 ? 0 : res;
 }
 
-function runScenario(tariffs, constants, bultos, tariffType, isCOD, weight, escala, declaredVal, discPercent, count, exRate, useSeguro, useCar, useCarf, useContenedor) {
+function runScenario(tariffs, constants, bultos, tariffType, isCOD, weight, escala, declaredVal, discPercent, count, exRate, useSeguro, useCar, useCarf, useContenedor, embalajeVal = 0) {
     const list = tariffs[tariffType];
     
     // 1. Base Freight Lookup
@@ -70,8 +70,11 @@ function runScenario(tariffs, constants, bultos, tariffType, isCOD, weight, esca
     // 7. Contenedor
     const containerVal = useContenedor ? (baseFreight * 0.1) : 0;
     
+    // 7.1 Embalajes Varios
+    const embalajeCost = roundUpDec(embalajeVal, 2);
+
     // 8. Subtotal
-    const subtotal = netFreight + tdgVal + gcdVal + carVal + carfVal + seguroVal + containerVal;
+    const subtotal = netFreight + tdgVal + gcdVal + carVal + carfVal + seguroVal + containerVal + embalajeCost;
     
     // 9. IVA
     const ivaVal = truncDec(subtotal * 0.16, 3);
@@ -99,7 +102,7 @@ function runScenario(tariffs, constants, bultos, tariffType, isCOD, weight, esca
     const totalUSD = igtfBase + igtfVal;
     
     const fleteBs = roundUpDec(netFreight * exRate, 3);
-    const compBs = roundUpDec((tdgVal + gcdVal + carVal + carfVal + seguroVal + containerVal) * exRate, 3);
+    const compBs = roundUpDec((tdgVal + gcdVal + carVal + carfVal + seguroVal + containerVal + embalajeCost) * exRate, 3);
     const taxBs = roundUpDec((ivaVal + franqueoVal) * exRate, 3);
     
     const totalBsRaw = roundUpDec(fleteBs + compBs + taxBs, 3);
@@ -115,6 +118,7 @@ function runScenario(tariffs, constants, bultos, tariffType, isCOD, weight, esca
         carfVal,
         seguroVal,
         containerVal,
+        embalajeVal: embalajeCost,
         subtotal,
         ivaVal,
         franqueoVal,
@@ -258,6 +262,25 @@ function testMath() {
     // Flete base de 15kg en Y02 = $45.60 (referencia aproximada)
     // Franqueo: 10% de flete base ($45.60 * 0.1) = $4.56 ya que bulto es <= 30
     assert.ok(Math.abs(res3.franqueoVal - roundUpDec(res3.baseFreight * 0.1, 3)) < 0.01, 'IPOSTEL no se aplicó o se calculó mal para bulto <= 30kg');
+
+    // --- Caso 4: Embalajes Varios ($15.50) con IVA y conversión a Bs ---
+    console.log('Ejecutando Caso 4 (Embalajes Varios de $15.50)...');
+    const bultos4 = [40];
+    const res4 = runScenario(tariffs, constants, bultos4, 'direccion', false, 40, 'Y03', 0, 0, 1, 36.50, false, false, false, false, 15.50);
+    // Subtotal esperado: flete (98.65) + embalaje (15.50) = 114.15
+    assert.ok(Math.abs(res4.embalajeVal - 15.50) < 0.01, 'Monto de embalaje incorrecto');
+    assert.ok(Math.abs(res4.subtotal - 114.15) < 0.01, 'Subtotal con embalaje incorrecto');
+    // IVA esperado: TRUNC(114.15 * 0.16, 3) = 18.264
+    assert.ok(Math.abs(res4.ivaVal - 18.264) < 0.01, 'IVA con embalaje incorrecto');
+    // Franqueo: bulto > 30, no aplica IPOSTEL
+    assert.strictEqual(res4.franqueoVal, 0, 'Franqueo debe ser 0 para bulto > 30kg');
+    // IGTF Base: round(114.15 + 18.264, 2) = 132.41
+    assert.ok(Math.abs(res4.totalUSDSinIgtf - 132.41) < 0.01, 'Total USD sin IGTF incorrecto');
+    // compBs: roundup(15.50 * 36.50, 3) = roundup(565.75, 3) = 565.750
+    // fleteBs: roundup(98.65 * 36.50, 3) = 3600.725
+    // taxBs: roundup(18.264 * 36.50, 3) = roundup(666.636, 3) = 666.636
+    // totalBsRaw = roundup(3600.725 + 565.750 + 666.636, 3) = roundup(4833.111, 3) = 4833.111 -> 4833.11
+    assert.ok(Math.abs(res4.totalBs - 4833.11) < 0.1, 'Total Bs con embalaje incorrecto');
 
     console.log('✅ TODAS LAS PRUEBAS UNITARIAS MATEMÁTICAS PASARON EXITOSAMENTE.');
 }
