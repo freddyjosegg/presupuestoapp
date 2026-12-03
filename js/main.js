@@ -1337,8 +1337,11 @@ function shareCardAsImage(option) {
     // Temporarily add class to make background solid and remove translucent red tint
     cardEl.classList.add('html2canvas-sharing');
     
-    // Determine background color based on active theme to avoid transparency
-    const isLightMode = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+    // Determine background color based on active theme (data-theme first, then OS preference)
+    const themeAttr = document.documentElement.getAttribute('data-theme');
+    const isLightMode = themeAttr
+        ? themeAttr === 'light'
+        : Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
     const exportBgColor = isLightMode ? '#f8fafc' : '#080c14';
 
     // Use html2canvas to render the card

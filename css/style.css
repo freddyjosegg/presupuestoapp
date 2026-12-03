@@ -1243,15 +1243,38 @@ input[id="exchangeRate"].rate-warning {
     border-color: rgba(211, 47, 47, 0.2);
 }
 
-/* Enforce solid background during image sharing */
-.matrix-card.html2canvas-sharing {
+/* Enforce solid background and remove selection overlay/shadows during image sharing */
+.matrix-card.html2canvas-sharing,
+.matrix-card.active.html2canvas-sharing {
     background: #111625 !important;
+    border-color: var(--border-color) !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    transition: none !important;
+}
+
+:root[data-theme="light"] .matrix-card.html2canvas-sharing,
+:root[data-theme="light"] .matrix-card.active.html2canvas-sharing {
+    background: #ffffff !important;
 }
 
 @media (prefers-color-scheme: light) {
-    .matrix-card.html2canvas-sharing {
+    :root:not([data-theme="dark"]) .matrix-card.html2canvas-sharing,
+    :root:not([data-theme="dark"]) .matrix-card.active.html2canvas-sharing {
         background: #ffffff !important;
     }
+}
+
+.matrix-card.html2canvas-sharing::after,
+.matrix-card.active.html2canvas-sharing::after {
+    display: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+
+.matrix-card.active.html2canvas-sharing .price-usd {
+    text-shadow: none !important;
 }
 
 .matrix-card.active::after {
@@ -1933,32 +1956,49 @@ input[id="exchangeRate"].rate-warning {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 38px;
-    height: 38px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid var(--border-color);
-    color: var(--text-secondary);
+    width: 40px;
+    height: 40px;
+    background: rgba(30, 41, 59, 0.85);
+    border: 1.5px solid rgba(255, 255, 255, 0.18);
+    color: #93c5fd;
     border-radius: 50%;
     cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     outline: none;
     flex-shrink: 0;
 }
 
 .btn-theme-toggle:hover {
-    color: var(--text-primary);
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.15);
-    transform: translateY(-1px);
+    background: rgba(51, 65, 85, 0.95);
+    border-color: rgba(147, 197, 253, 0.6);
+    color: #bfdbfe;
+    transform: translateY(-2px) scale(1.05);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.25);
 }
 
 .btn-theme-toggle:active {
-    transform: translateY(1px);
+    transform: translateY(0) scale(0.96);
 }
 
 .btn-theme-toggle svg {
-    width: 17px;
-    height: 17px;
+    width: 20px;
+    height: 20px;
+    transition: transform 0.3s ease;
+}
+
+.btn-theme-toggle:hover svg {
+    transform: rotate(18deg);
+}
+
+.theme-icon-moon {
+    color: #93c5fd;
+    filter: drop-shadow(0 0 4px rgba(147, 197, 253, 0.45));
+}
+
+.theme-icon-sun {
+    color: #f59e0b;
+    filter: drop-shadow(0 0 5px rgba(245, 158, 11, 0.5));
 }
 
 /* Reset / Nueva Cotización Button */
@@ -1967,37 +2007,51 @@ input[id="exchangeRate"].rate-warning {
     justify-content: space-between;
     align-items: center;
     width: 100%;
+    gap: 12px;
 }
 
 .btn-reset {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    background: transparent;
-    border: 1px solid var(--border-color);
-    color: var(--text-secondary);
-    padding: 5px 11px;
-    border-radius: var(--radius-sm);
-    font-size: 0.75rem;
-    font-weight: 600;
+    gap: 7px;
+    background: rgba(211, 47, 47, 0.12);
+    border: 1.5px solid rgba(211, 47, 47, 0.4);
+    color: #fca5a5;
+    padding: 7px 14px;
+    border-radius: var(--radius-md);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
     cursor: pointer;
-    transition: var(--transition-fast);
+    box-shadow: 0 2px 6px rgba(211, 47, 47, 0.15);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     outline: none;
+    flex-shrink: 0;
 }
 
 .btn-reset svg {
-    width: 13px;
-    height: 13px;
+    width: 15px;
+    height: 15px;
+    color: #ef4444;
+    transition: transform 0.3s ease;
+    flex-shrink: 0;
 }
 
 .btn-reset:hover {
-    color: var(--primary);
-    border-color: rgba(211, 47, 47, 0.3);
-    background: rgba(211, 47, 47, 0.05);
+    background: rgba(211, 47, 47, 0.22);
+    border-color: rgba(211, 47, 47, 0.7);
+    color: #ffffff;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(211, 47, 47, 0.28);
+}
+
+.btn-reset:hover svg {
+    transform: rotate(-60deg);
+    color: #ffffff;
 }
 
 .btn-reset:active {
-    transform: scale(0.96);
+    transform: translateY(1px) scale(0.97);
 }
 
 /* Help Button Style */
@@ -2158,16 +2212,44 @@ input[id="exchangeRate"].rate-warning {
 }
 
 @media (prefers-color-scheme: light) {
-    .btn-help,
-    .btn-theme-toggle {
+    .btn-help {
         background: rgba(15, 23, 42, 0.03);
         border-color: rgba(15, 23, 42, 0.08);
         color: #475569;
     }
-    .btn-help:hover,
-    .btn-theme-toggle:hover {
+    .btn-help:hover {
         background: rgba(15, 23, 42, 0.06);
         color: #0f172a;
+    }
+    .btn-theme-toggle {
+        background: #ffffff;
+        border: 1.5px solid #cbd5e1;
+        color: #d97706;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+    .btn-theme-toggle:hover {
+        background: #f8fafc;
+        border-color: #f59e0b;
+        color: #b45309;
+        box-shadow: 0 4px 12px rgba(245, 158, 11, 0.22);
+    }
+    .btn-reset {
+        background: #fef2f2;
+        border: 1.5px solid #fca5a5;
+        color: #dc2626;
+        box-shadow: 0 2px 6px rgba(220, 38, 38, 0.08);
+    }
+    .btn-reset svg {
+        color: #dc2626;
+    }
+    .btn-reset:hover {
+        background: #fee2e2;
+        border-color: #ef4444;
+        color: #991b1b;
+        box-shadow: 0 4px 12px rgba(220, 38, 38, 0.18);
+    }
+    .btn-reset:hover svg {
+        color: #991b1b;
     }
     .modal-overlay {
         background: rgba(15, 23, 42, 0.35);
@@ -2179,7 +2261,6 @@ input[id="exchangeRate"].rate-warning {
 }
 
 :root[data-theme="light"] .btn-help,
-:root[data-theme="light"] .btn-theme-toggle,
 :root[data-theme="light"] .btn-secondary {
     background: rgba(15, 23, 42, 0.03);
     border-color: rgba(15, 23, 42, 0.08);
@@ -2187,10 +2268,45 @@ input[id="exchangeRate"].rate-warning {
 }
 
 :root[data-theme="light"] .btn-help:hover,
-:root[data-theme="light"] .btn-theme-toggle:hover,
 :root[data-theme="light"] .btn-secondary:hover {
     background: rgba(15, 23, 42, 0.06);
     color: #0f172a;
+}
+
+:root[data-theme="light"] .btn-theme-toggle {
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    color: #d97706;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme="light"] .btn-theme-toggle:hover {
+    background: #f8fafc;
+    border-color: #f59e0b;
+    color: #b45309;
+    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.22);
+}
+
+:root[data-theme="light"] .btn-reset {
+    background: #fef2f2;
+    border: 1.5px solid #fca5a5;
+    color: #dc2626;
+    box-shadow: 0 2px 6px rgba(220, 38, 38, 0.08);
+}
+
+:root[data-theme="light"] .btn-reset svg {
+    color: #dc2626;
+}
+
+:root[data-theme="light"] .btn-reset:hover {
+    background: #fee2e2;
+    border-color: #ef4444;
+    color: #991b1b;
+    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.18);
+}
+
+:root[data-theme="light"] .btn-reset:hover svg {
+    color: #991b1b;
 }
 
 :root[data-theme="light"] .dropdown-list {
