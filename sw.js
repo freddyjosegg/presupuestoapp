@@ -1,4 +1,4 @@
-const CACHE_NAME = 'presupuestoapp-v23';
+const CACHE_NAME = 'presupuestoapp-v24';
 const ASSETS = [
     './',
     'index.html',

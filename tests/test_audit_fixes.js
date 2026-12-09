@@ -211,6 +211,47 @@ async function runTests() {
             const firstBulto = await page.$eval('#bultosInputsContainer input', el => parseFloat(el.value));
             assert.ok(firstBulto >= 0, `Peso de bulto quedó negativo: ${firstBulto}`);
         });
+
+        await checkAsync('UI: overlay de carga Excel oculto tras cargar y BCV muestra estado localizado al consultar', async () => {
+            const overlayHidden = await page.$eval('#excelLoadingOverlay', el => el.classList.contains('hidden'));
+            assert.strictEqual(overlayHidden, true, '#excelLoadingOverlay debe estar oculto una vez cargado el Excel');
+
+            // Stub window.fetch para simular respuesta BCV con retardo determinista (sin depender de red externa)
+            await page.evaluate(() => {
+                const origFetch = window.fetch.bind(window);
+                window.fetch = (url, opts) => {
+                    if (String(url).includes('dolarapi.com')) {
+                        return new Promise(resolve => {
+                            setTimeout(() => {
+                                resolve(new Response(JSON.stringify({ promedio: 50.25 }), {
+                                    status: 200,
+                                    headers: { 'Content-Type': 'application/json' }
+                                }));
+                            }, 350);
+                        });
+                    }
+                    return origFetch(url, opts);
+                };
+            });
+
+            await page.click('#btnFetchRate');
+            const duringLoad = await page.evaluate(() => ({
+                btnDisabled: document.getElementById('btnFetchRate').disabled,
+                loadingVisible: !document.getElementById('rateLoadingText').classList.contains('hidden'),
+                overlayStillHidden: document.getElementById('excelLoadingOverlay').classList.contains('hidden')
+            }));
+            assert.strictEqual(duringLoad.btnDisabled, true, 'btnFetchRate debe deshabilitarse durante la consulta BCV');
+            assert.strictEqual(duringLoad.loadingVisible, true, '#rateLoadingText debe mostrarse durante la consulta BCV');
+            assert.strictEqual(duringLoad.overlayStillHidden, true, 'La consulta BCV no debe bloquear toda la app con el overlay');
+
+            await page.waitForFunction(() => !document.getElementById('btnFetchRate').disabled, { timeout: 5000 });
+            const afterLoad = await page.evaluate(() => ({
+                rateVal: document.getElementById('exchangeRate').value,
+                loadingHidden: document.getElementById('rateLoadingText').classList.contains('hidden')
+            }));
+            assert.strictEqual(afterLoad.rateVal, '50.25', `Tasa esperada 50.25, obtenida ${afterLoad.rateVal}`);
+            assert.strictEqual(afterLoad.loadingHidden, true, '#rateLoadingText debe ocultarse al terminar');
+        });
     } finally {
         if (browser) await browser.close();
         if (serverProc) serverProc.kill();

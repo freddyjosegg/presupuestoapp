@@ -77,6 +77,23 @@ const btnPrint = document.getElementById('btnPrint');
 const btnShare = document.getElementById('btnShare');
 const btnFetchRate = document.getElementById('btnFetchRate');
 const toast = document.getElementById('toast');
+const excelLoadingOverlay = document.getElementById('excelLoadingOverlay');
+const excelLoaderTitle = document.getElementById('excelLoaderTitle');
+const excelLoaderDesc = document.getElementById('excelLoaderDesc');
+
+function showExcelLoader(title = 'Cargando base de datos...', desc = 'Procesando tarifas oficiales de Excel') {
+    if (!excelLoadingOverlay) return;
+    if (excelLoaderTitle) excelLoaderTitle.textContent = title;
+    if (excelLoaderDesc) excelLoaderDesc.textContent = desc;
+    excelLoadingOverlay.classList.remove('hidden');
+    excelLoadingOverlay.setAttribute('aria-busy', 'true');
+}
+
+function hideExcelLoader() {
+    if (!excelLoadingOverlay) return;
+    excelLoadingOverlay.classList.add('hidden');
+    excelLoadingOverlay.setAttribute('aria-busy', 'false');
+}
 
 // Matrix Card Elements
 const matrixCards = {
@@ -297,13 +314,21 @@ async function checkForExcelUpdates() {
 
 // Fetch BCV Exchange Rate from ve.dolarapi.com
 async function fetchBCVRate(silent = false) {
+    const rateLoadingText = document.getElementById('rateLoadingText');
+    const prevPlaceholder = exchangeRate ? exchangeRate.placeholder : 'Ingrese tasa...';
+
     if (btnFetchRate) {
+        btnFetchRate.disabled = true;
         btnFetchRate.classList.remove('success', 'error');
         btnFetchRate.classList.add('loading');
     }
-    
+    if (exchangeRate) {
+        exchangeRate.placeholder = 'Consultando tasa BCV...';
+        exchangeRate.classList.remove('rate-warning');
+    }
+    if (rateLoadingText) rateLoadingText.classList.remove('hidden');
+
     // Clear warning style when attempting to fetch
-    exchangeRate.classList.remove('rate-warning');
     const warningText = document.getElementById('rateWarningText');
     if (warningText) warningText.classList.add('hidden');
     
@@ -350,6 +375,10 @@ async function fetchBCVRate(silent = false) {
             btnFetchRate.classList.add('error');
             setTimeout(() => btnFetchRate.classList.remove('error'), 2000);
         }
+    } finally {
+        if (btnFetchRate) btnFetchRate.disabled = false;
+        if (exchangeRate) exchangeRate.placeholder = prevPlaceholder;
+        if (rateLoadingText) rateLoadingText.classList.add('hidden');
     }
 }
 
@@ -357,6 +386,7 @@ async function fetchBCVRate(silent = false) {
 async function fetchDefaultExcel(silent = false, latestExcelData = null) {
     if (!silent) {
         updateStatus('loading', 'Cargando base de datos...', 'Buscando el archivo Excel más nuevo...');
+        showExcelLoader('Cargando base de datos...', 'Buscando el archivo Excel más nuevo...');
     }
     
     try {
@@ -369,6 +399,7 @@ async function fetchDefaultExcel(silent = false, latestExcelData = null) {
         
         if (!silent) {
             updateStatus('loading', 'Cargando base de datos...', `Descargando ${latestExcel.name}...`);
+            showExcelLoader('Cargando base de datos...', `Descargando y procesando ${latestExcel.name}...`);
         }
         
         const response = await fetch(latestExcel.url);
@@ -415,6 +446,8 @@ async function fetchDefaultExcel(silent = false, latestExcelData = null) {
             updateStatus('error', 'Error al cargar Excel', 'Arrastra el archivo Excel manualmente');
             showToast('No se pudo cargar el Excel por defecto. Por favor arrástralo manualmente.', 'error');
         }
+    } finally {
+        if (!silent) hideExcelLoader();
     }
 }
 
@@ -804,6 +837,7 @@ function handleExcelFile(file) {
     }
     
     updateStatus('loading', 'Cargando Excel subido...', file.name);
+    showExcelLoader('Procesando Excel subido...', file.name);
     
     const reader = new FileReader();
     reader.onerror = () => {
@@ -811,6 +845,7 @@ function handleExcelFile(file) {
         updateStatus('error', 'Error al leer archivo', 'No se pudo leer el archivo seleccionado');
         showToast('No se pudo leer el archivo Excel seleccionado', 'error');
         excelFileInput.value = '';
+        hideExcelLoader();
     };
     reader.onload = async (e) => {
         try {
@@ -854,6 +889,7 @@ function handleExcelFile(file) {
             showToast('Error al parsear el archivo Excel. Verifica que sea la plantilla correcta.', 'error');
         } finally {
             excelFileInput.value = '';
+            hideExcelLoader();
         }
     };
     reader.readAsArrayBuffer(file);

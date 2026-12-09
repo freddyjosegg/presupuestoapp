@@ -200,6 +200,7 @@
                                     </svg>
                                 </button>
                             </div>
+                            <span class="rate-loading-text hidden" id="rateLoadingText">Consultando tasa BCV...</span>
                             <span class="rate-warning-text hidden" id="rateWarningText">Sin conexión: ingrese la tasa de cambio actual.</span>
                         </div>
                     </div>
@@ -536,6 +537,14 @@
                     </ol>
                 </div>
             </div>
+        </div>
+    </div>
+    <!-- Excel Loading Blocking Overlay -->
+    <div id="excelLoadingOverlay" class="modal-overlay hidden" role="status" aria-live="polite" aria-busy="false">
+        <div class="modal-content excel-loader-content">
+            <div class="excel-loader-spinner" aria-hidden="true"></div>
+            <h3 id="excelLoaderTitle">Cargando base de datos...</h3>
+            <p id="excelLoaderDesc">Procesando tarifas oficiales de Excel</p>
         </div>
     </div>
 </body>
