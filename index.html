@@ -481,6 +481,9 @@
                 </div>
             </section>
         </main>
+        <footer class="app-footer">
+            PresupuestoApp · <span data-app-version>v1.1.0</span>
+        </footer>
     </div>
 
     <!-- Notification Toast -->
@@ -497,7 +500,10 @@
     <div id="helpModal" class="modal-overlay hidden">
         <div class="modal-content help-modal-content">
             <div class="modal-header">
-                <h2>Manual de Uso & Video Demostrativo</h2>
+                <div class="modal-title-group">
+                    <h2>Manual de Uso &amp; Video Demostrativo</h2>
+                    <span class="version-badge" data-app-version>v1.1.0</span>
+                </div>
                 <button id="btnCloseHelp" class="btn-close-modal">&times;</button>
             </div>
             <div class="modal-body help-modal-body">
@@ -509,6 +515,17 @@
                     </video>
                 </div>
                 
+                <!-- Release Notes -->
+                <div class="release-notes-box">
+                    <h3>Novedades (<span data-app-version>v1.1.0</span>)</h3>
+                    <ul>
+                        <li><strong>Tarifas Agencia hasta 5.000 kg:</strong> Soporte completo de escalas de peso para Retiro en Agencia y catálogos depurados.</li>
+                        <li><strong>Paridad fiscal Excel:</strong> Exención automática de IVA (<code>0%</code>) para origen Porlamar (<code>MTA</code>) y exclusión mutua entre <strong>CAR</strong> y <strong>CAR F</strong>.</li>
+                        <li><strong>Indicadores de carga:</strong> Pantalla de espera al procesar Excel por primera vez y estado localizado al consultar la tasa BCV.</li>
+                        <li><strong>Manual y video móvil:</strong> Guía actualizada con el flujo rápido de cotización.</li>
+                    </ul>
+                </div>
+
                 <!-- Manual Steps Text -->
                 <div class="help-steps-text">
                     <h3>Guía Rápida de Uso</h3>

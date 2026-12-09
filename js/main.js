@@ -1,6 +1,7 @@
 import { roundHalfUp, runScenario as runCalcScenario } from './calc.js';
 
 // Configuration and Constants
+const APP_VERSION = 'v1.1.0';
 const DEFAULT_EXCEL_PATH = 'DB/TARIFA ACTUAL PAQUETERIA USD 210526.xlsm';
 const STORAGE_KEY = 'presupuestoapp_db';
 const BCV_API_URL = 'https://ve.dolarapi.com/v1/dolares/oficial';
@@ -258,6 +259,9 @@ function setupResetButton() {
 
 // Initialize Application
 window.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-app-version]').forEach(el => {
+        el.textContent = APP_VERSION;
+    });
     initApp();
 });
 

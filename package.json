@@ -1,6 +1,6 @@
 {
   "name": "presupuestoapp",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Calculadora de fletes basada en tarifas de Excel para Vercel",
   "main": "server.js",
   "scripts": {

@@ -252,6 +252,20 @@ async function runTests() {
             assert.strictEqual(afterLoad.rateVal, '50.25', `Tasa esperada 50.25, obtenida ${afterLoad.rateVal}`);
             assert.strictEqual(afterLoad.loadingHidden, true, '#rateLoadingText debe ocultarse al terminar');
         });
+
+        await checkAsync('UI: versión v1.1.0 sincronizada entre package.json, footer y modal de ayuda', async () => {
+            const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+            const expectedVersion = `v${pkg.version}`;
+            const uiVersions = await page.evaluate(() => {
+                return Array.from(document.querySelectorAll('[data-app-version]')).map(el => el.textContent.trim());
+            });
+            assert.ok(uiVersions.length >= 3, 'Deben existir al menos 3 elementos [data-app-version] (footer, badge y novedades)');
+            for (const v of uiVersions) {
+                assert.strictEqual(v, expectedVersion, `Versión UI ${v} no coincide con ${expectedVersion}`);
+            }
+            const hasReleaseNotes = await page.$eval('.release-notes-box', el => el.textContent.includes('5.000 kg'));
+            assert.strictEqual(hasReleaseNotes, true, 'Falta bloque de novedades en #helpModal');
+        });
     } finally {
         if (browser) await browser.close();
         if (serverProc) serverProc.kill();
