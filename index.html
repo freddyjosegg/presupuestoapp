@@ -503,7 +503,7 @@
             <div class="modal-body help-modal-body">
                 <!-- Video Tutorial -->
                 <div class="help-video-container">
-                    <video controls width="100%" class="help-video" style="border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.15); margin-bottom: 20px; background: #000;">
+                    <video controls playsinline class="help-video" style="width: 100%; max-height: 70vh; object-fit: contain; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.15); margin-bottom: 20px; background: #000;">
                         <source src="manual_demo.mp4" type="video/mp4">
                         Tu navegador no soporta el elemento de video.
                     </video>
@@ -514,25 +514,25 @@
                     <h3>Guía Rápida de Uso</h3>
                     <ol>
                         <li>
-                            <strong>Conexión Excel:</strong> Haz clic en el indicador superior derecho o arrastra tu archivo Excel de tarifas oficiales (<code>.xlsx</code> / <code>.xlsm</code>). El indicador se pondrá en verde una vez cargado.
+                            <strong>Conexión Excel y Modo Offline:</strong> Al abrir la app, la base de datos oficial se descarga automáticamente (mostrando una pantalla de carga inicial) y se guarda en caché local para trabajar <strong>100% sin conexión</strong>. También puedes cargar un archivo (<code>.xlsx</code> / <code>.xlsm</code>) manualmente desde el indicador superior derecho.
                         </li>
                         <li>
-                            <strong>Ingreso de Rutas:</strong> Escribe y selecciona las localidades de Origen y Destino desde los desplegables interactivos.
+                            <strong>Origen y Destino:</strong> Escribe y selecciona las localidades desde los desplegables. Tu último Origen se recuerda automáticamente. Si el origen es <strong>Porlamar (MTA)</strong>, la app aplica la exención de IVA (<code>0%</code>).
                         </li>
                         <li>
-                            <strong>Peso Físico:</strong> Haz clic en el campo Peso. Todo el texto se autoseleccionará para una rápida escritura.
+                            <strong>Peso Físico, Bultos y Cubicaje:</strong> Ingresa el peso físico y la cantidad de bultos, o las medidas (Largo × Ancho × Alto) para calcular el peso volumétrico (la app toma el mayor). Despliega <em>Detalle de Bultos</em> para asignar pesos individuales: el <strong>Franqueo Postal (IPOSTEL 10%)</strong> aplica solo a bultos <code>≤ 30 kg</code>.
                         </li>
                         <li>
-                            <strong>Tasa del Dólar (Semáforo):</strong> Haz clic en el botón de actualización al lado de la tasa. El botón cambiará dinámicamente de color (🟡 Consultando, 🟢 Éxito, 🔴 Error).
+                            <strong>Tasa del Dólar (BCV):</strong> Pulsa el botón de recarga junto a la tasa para consultar la tasa oficial (verás el estado <em>"Consultando tasa BCV..."</em> y el semáforo 🟡/🟢/🔴). Si estás sin internet, ingrésala manualmente.
                         </li>
                         <li>
-                            <strong>Matriz Comparativa:</strong> Haz clic sobre cualquiera de las 4 opciones de la matriz comparativa (Origen-Dirección, Origen-Agencia, Destino-Dirección, Destino-Agencia) para ver el desglose en el recibo.
+                            <strong>Servicios Adicionales y Descuentos:</strong> Activa Seguro, Acuse de Recibo (<strong>CAR</strong> y <strong>CAR F</strong> son mutuamente excluyentes), Contenedor, <strong>Embalajes Varios ($)</strong> o <strong>Descuento (%)</strong> para recalcular al instante.
                         </li>
                         <li>
-                            <strong>Servicios Adicionales:</strong> Habilita seguros, Acuse de Recibo (CAR/CARF), etc., para recalcular al instante.
+                            <strong>Matriz Comparativa y Recibo:</strong> Toca cualquiera de las 4 tarjetas (Origen/Destino × Dirección/Agencia) para ver su desglose exacto en el recibo, incluyendo totales con y sin IGTF y conversión a Bolívares.
                         </li>
                         <li>
-                            <strong>Imprimir / Compartir:</strong> Al pie de la factura, pulsa <strong>Imprimir</strong> (abre diálogo de impresión PDF) o <strong>Compartir</strong> (copia resumen en texto). En cada tarjeta de la matriz comparativa también tienes un botón para exportar/compartir la tarjeta como imagen PNG con fondo sólido.
+                            <strong>Nueva Cotización, Tema e Imprimir/Compartir:</strong> Usa <strong>Nueva Cotización</strong> para limpiar el cálculo conservando tu Origen y tasa, cambia entre <strong>Tema Claro/Oscuro</strong> en el encabezado, instala la app como <strong>PWA</strong>, o usa <strong>Imprimir</strong> / <strong>Compartir</strong> (texto o tarjeta PNG).
                         </li>
                     </ol>
                 </div>
