@@ -1,4 +1,4 @@
-const CACHE_NAME = 'presupuestoapp-v19';
+const CACHE_NAME = 'presupuestoapp-v20';
 const ASSETS = [
     './',
     'index.html',
@@ -43,7 +43,7 @@ self.addEventListener('fetch', (e) => {
     const url = new URL(e.request.url);
 
     // Skip caching for API requests and Excel file downloads to let the app handle updates
-    if (url.pathname.endsWith('.xlsm') || url.pathname.endsWith('.xlsx') || url.hostname.includes('dolarapi.com')) {
+    if (url.pathname.startsWith('/api/') || url.pathname.endsWith('.xlsm') || url.pathname.endsWith('.xlsx') || url.hostname.includes('dolarapi.com')) {
         e.respondWith(fetch(e.request));
         return;
     }
@@ -73,7 +73,7 @@ self.addEventListener('fetch', (e) => {
                     });
                 }
                 return networkResponse;
-            });
+            }).catch(() => new Response('Sin conexión', { status: 503, statusText: 'Offline' }));
         })
     );
 });

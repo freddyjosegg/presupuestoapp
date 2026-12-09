@@ -1,13 +1,46 @@
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
+const latestExcelHandler = require('./api/latest-excel');
 
 const PORT = 3000;
+const KEY_PATH = path.join(__dirname, 'key.pem');
+const CERT_PATH = path.join(__dirname, 'cert.pem');
+
+/**
+ * Ensures self-signed TLS files exist for local HTTPS development/testing.
+ */
+function ensureTlsCertificates() {
+    if (fs.existsSync(KEY_PATH) && fs.existsSync(CERT_PATH)) {
+        return;
+    }
+
+    const candidates = ['openssl', 'C:\\Program Files\\Git\\usr\\bin\\openssl.exe'];
+    let lastErr;
+    for (const bin of candidates) {
+        try {
+            execFileSync(bin, [
+                'req', '-x509', '-newkey', 'rsa:2048',
+                '-keyout', KEY_PATH,
+                '-out', CERT_PATH,
+                '-days', '365', '-nodes',
+                '-subj', '/CN=localhost'
+            ], { stdio: 'ignore' });
+            return;
+        } catch (err) {
+            lastErr = err;
+        }
+    }
+    throw new Error(`No se pudieron generar key.pem/cert.pem automáticamente: ${lastErr?.message}`);
+}
+
+ensureTlsCertificates();
 
 // HTTPS self-signed certificate options
 const options = {
-    key: fs.readFileSync(path.join(__dirname, 'key.pem')),
-    cert: fs.readFileSync(path.join(__dirname, 'cert.pem'))
+    key: fs.readFileSync(KEY_PATH),
+    cert: fs.readFileSync(CERT_PATH)
 };
 
 const MIME_TYPES = {
@@ -24,74 +57,49 @@ const MIME_TYPES = {
     '.xlsm': 'application/vnd.ms-excel.sheet.macroEnabled.12'
 };
 
+/**
+ * Wraps Node's ServerResponse with Express-like helpers expected by Vercel handlers.
+ */
+function adaptVercelResponse(res) {
+    res.status = (code) => {
+        res.statusCode = code;
+        return res;
+    };
+    res.json = (payload) => {
+        if (!res.headersSent) {
+            res.setHeader('Content-Type', 'application/json');
+        }
+        res.end(JSON.stringify(payload));
+        return res;
+    };
+    return res;
+}
+
 const server = https.createServer(options, (req, res) => {
     console.log(`${req.method} ${req.url}`);
 
-    // Parse URL path and decode URI components (supporting spaces in filenames)
-    let cleanUrl = decodeURIComponent(req.url.split('?')[0]);
+    // Parse URL path and decode URI components safely
+    let cleanUrl;
+    try {
+        cleanUrl = decodeURIComponent(req.url.split('?')[0]);
+    } catch {
+        res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Solicitud inválida');
+        return;
+    }
 
-    // Endpoint to get the latest Excel file metadata
+    // Reuse serverless handler for /api/latest-excel
     if (cleanUrl === '/api/latest-excel') {
-        const dbDir = path.resolve(__dirname, './DB');
-        fs.readdir(dbDir, (err, files) => {
-            if (err) {
-                res.writeHead(500, { 'Content-Type': 'application/json' });
-                res.end(JSON.stringify({ error: 'No se pudo leer la carpeta DB', details: err.message }));
-                return;
-            }
-
-            // Filter for Excel files, excluding temporary ones
-            const excelFiles = files.filter(file => {
-                const ext = path.extname(file).toLowerCase();
-                return (ext === '.xlsx' || ext === '.xlsm') && !file.startsWith('~$');
-            });
-
-            if (excelFiles.length === 0) {
-                res.writeHead(404, { 'Content-Type': 'application/json' });
-                res.end(JSON.stringify({ error: 'No se encontró ningún archivo Excel en la carpeta DB' }));
-                return;
-            }
-
-            let fileStats = [];
-            let processed = 0;
-
-            excelFiles.forEach(file => {
-                const filePath = path.join(dbDir, file);
-                fs.stat(filePath, (statErr, stats) => {
-                    if (!statErr) {
-                        fileStats.push({
-                            name: file,
-                            url: `/DB/${encodeURIComponent(file)}`,
-                            lastModified: stats.mtime,
-                            size: stats.size
-                        });
-                    }
-
-                    processed++;
-                    if (processed === excelFiles.length) {
-                        if (fileStats.length === 0) {
-                            res.writeHead(404, { 'Content-Type': 'application/json' });
-                            res.end(JSON.stringify({ error: 'No se pudieron leer estadísticas de los archivos' }));
-                            return;
-                        }
-
-                        // Sort descending by mtime (newest first)
-                        fileStats.sort((a, b) => new Date(b.lastModified) - new Date(a.lastModified));
-
-                        res.writeHead(200, { 'Content-Type': 'application/json' });
-                        res.end(JSON.stringify(fileStats[0]));
-                    }
-                });
-            });
-        });
+        latestExcelHandler(req, adaptVercelResponse(res));
         return;
     }
 
     let filePath = cleanUrl === '/' ? './index.html' : '.' + cleanUrl;
     filePath = path.resolve(__dirname, filePath);
 
-    // Security check: ensure filePath is within workspace
-    if (!filePath.startsWith(__dirname)) {
+    // Security check: ensure filePath stays strictly inside workspace
+    const workspacePrefix = __dirname.endsWith(path.sep) ? __dirname : __dirname + path.sep;
+    if (filePath !== __dirname && !filePath.startsWith(workspacePrefix)) {
         res.statusCode = 403;
         res.end('Acceso denegado');
         return;
@@ -111,7 +119,7 @@ const server = https.createServer(options, (req, res) => {
             }
         } else {
             res.writeHead(200, { 'Content-Type': contentType });
-            res.end(content, 'utf-8');
+            res.end(content);
         }
     });
 });

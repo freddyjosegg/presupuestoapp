@@ -649,6 +649,11 @@ function setupEventListeners() {
     triggerInputs.forEach(input => {
         if (!input) return;
         input.addEventListener('input', () => {
+            if (input === chkCar && chkCar.checked) {
+                chkCarf.checked = false;
+            } else if (input === chkCarf && chkCarf.checked) {
+                chkCar.checked = false;
+            }
             if (input === weightInput || input === bultosCount) {
                 syncBultosList();
             }
@@ -793,6 +798,10 @@ function setupDropdownUI(inputEl, listEl, getItemsFn) {
     arrow.addEventListener('click', toggle);
     
     inputEl.addEventListener('input', () => {
+        if (inputEl.dataset.value) {
+            inputEl.dataset.value = '';
+            onRouteChanged();
+        }
         listEl.classList.add('show');
         parent.classList.add('open');
         filterDropdown(inputEl, listEl, getItemsFn());
@@ -1065,17 +1074,25 @@ function runScenario(tariffType, isCOD, weight, escala, declaredVal, discPercent
     let franqueoVal = 0;
     if (appState.bultos && appState.bultos.length > 0) {
         // Total weight sum for proportional weight sharing
-        const sumBultosWeight = appState.bultos.reduce((a, b) => a + b, 0) || 1;
+        const sumBultosWeight = appState.bultos.reduce((a, b) => a + b, 0);
         
         let sumFranqueo = 0;
-        appState.bultos.forEach(bw => {
-            if (bw <= 30) {
-                // Proportional Base Freight portion for this package
-                const propBaseFreight = (bw / sumBultosWeight) * baseFreight;
-                // 10% of that portion
-                sumFranqueo += propBaseFreight * 0.1;
+        if (sumBultosWeight > 0) {
+            appState.bultos.forEach(bw => {
+                if (bw <= 30) {
+                    // Proportional Base Freight portion for this package
+                    const propBaseFreight = (bw / sumBultosWeight) * baseFreight;
+                    // 10% of that portion
+                    sumFranqueo += propBaseFreight * 0.1;
+                }
+            });
+        } else if (weight > 0) {
+            // Fallback when physical weight is 0 and volumetric weight dominates
+            const perBultoWeight = weight / Math.max(1, count);
+            if (perBultoWeight <= 30) {
+                sumFranqueo = baseFreight * 0.1;
             }
-        });
+        }
         franqueoVal = roundUpDec(sumFranqueo, 3); // ROUNDUP 3 decs
     }
     
@@ -1130,6 +1147,7 @@ function runScenario(tariffType, isCOD, weight, escala, declaredVal, discPercent
 
 // Clear prices from the matrix and receipt
 function clearMatrixPrices(hideRouteCard = true) {
+    appState.calculations = null;
     if (hideRouteCard) {
         routeInfoCard.classList.add('hidden');
     }
@@ -1138,14 +1156,19 @@ function clearMatrixPrices(hideRouteCard = true) {
         document.getElementById(`matrixBs_${opt}`).textContent = 'Bs. 0,00';
     });
     
-    // Clear receipt
+    // Clear receipt and hide optional/conditional rows
     document.getElementById('itemBaseUSD').textContent = '$0.00';
     document.getElementById('itemSubtotalUSD').textContent = '$0.00';
     document.getElementById('itemIvaUSD').textContent = '$0.00';
     document.getElementById('itemFranqueoUSD').textContent = '$0.00';
     document.getElementById('itemFranqueoRow').classList.remove('hidden');
-    const itemEmbalajeRow = document.getElementById('itemEmbalajeRow');
-    if (itemEmbalajeRow) itemEmbalajeRow.classList.add('hidden');
+    [
+        'discountRow', 'fleteNetoRow', 'itemTdgRow', 'itemGcdRow',
+        'itemCarRow', 'itemCarfRow', 'itemSeguroRow', 'itemContenedorRow', 'itemEmbalajeRow'
+    ].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+    });
     document.getElementById('itemIgtfUSD').textContent = '$0.00';
     document.getElementById('itemTotalUSD').innerHTML = `$0.00<span class="igtf-subtext">($0.00 con IGTF)</span>`;
     document.getElementById('itemTotalBs').textContent = 'Bs. 0,00';
@@ -1444,7 +1467,10 @@ function showToast(message, type = 'success') {
         iconSvg = `<svg class="toast-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>`;
     }
 
-    toast.innerHTML = `${iconSvg}<span>${message}</span>`;
+    toast.innerHTML = iconSvg;
+    const msgSpan = document.createElement('span');
+    msgSpan.textContent = message;
+    toast.appendChild(msgSpan);
     toast.className = `toast ${type}`;
     toast.classList.remove('hidden');
     
