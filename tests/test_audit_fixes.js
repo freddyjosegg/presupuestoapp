@@ -266,6 +266,51 @@ async function runTests() {
             const hasReleaseNotes = await page.$eval('.release-notes-box', el => el.textContent.includes('5.000 kg'));
             assert.strictEqual(hasReleaseNotes, true, 'Falta bloque de novedades en #helpModal');
         });
+
+        await checkAsync('UI: aviso de nueva versión (#updateBanner) inicia oculto y permite posponer', async () => {
+            const initiallyHidden = await page.$eval('#updateBanner', el => el.classList.contains('hidden'));
+            assert.strictEqual(initiallyHidden, true, '#updateBanner debe iniciar oculto');
+
+            // Simular aparición del banner y clic en "Después"
+            await page.evaluate(() => {
+                document.getElementById('updateBanner').classList.remove('hidden');
+            });
+            const visibleNow = await page.$eval('#updateBanner', el => !el.classList.contains('hidden'));
+            assert.strictEqual(visibleNow, true, '#updateBanner debe poder mostrarse');
+
+            await page.click('#btnDismissUpdate');
+            const hiddenAfterDismiss = await page.$eval('#updateBanner', el => el.classList.contains('hidden'));
+            assert.strictEqual(hiddenAfterDismiss, true, '#btnDismissUpdate debe ocultar #updateBanner');
+        });
+
+        await checkAsync('UI: compatibilidad iOS (viewport-fit, safe-area, 16px móvil y hint Safari)', async () => {
+            const viewport = await page.$eval('meta[name="viewport"]', el => el.content);
+            assert.ok(viewport.includes('viewport-fit=cover'), 'viewport debe incluir viewport-fit=cover');
+
+            const cssText = fs.readFileSync(path.join(ROOT, 'css', 'style.css'), 'utf8');
+            assert.ok(cssText.includes('safe-area-inset-bottom'), 'style.css debe usar safe-area-inset-bottom');
+            assert.ok(cssText.includes('font-size: 16px'), 'style.css debe fijar font-size: 16px en móvil');
+
+            // En desktop/Linux no debe mostrarse #iosInstallHint
+            const hiddenDesktop = await page.$eval('#iosInstallHint', el => el.classList.contains('hidden'));
+            assert.strictEqual(hiddenDesktop, true, '#iosInstallHint debe estar oculto fuera de iOS');
+
+            // Simular iPhone Safari en nueva pestaña para verificar que se muestra y se puede cerrar
+            const iosPage = await browser.newPage();
+            await iosPage.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1');
+            await iosPage.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+            await iosPage.goto('https://127.0.0.1:3000', { waitUntil: 'load', timeout: 30000 });
+
+            const visibleOnIos = await iosPage.$eval('#iosInstallHint', el => !el.classList.contains('hidden'));
+            assert.strictEqual(visibleOnIos, true, '#iosInstallHint debe mostrarse en iPhone Safari no standalone');
+
+            await iosPage.click('#btnDismissIosHint');
+            const dismissedOnIos = await iosPage.$eval('#iosInstallHint', el => el.classList.contains('hidden'));
+            const storedFlag = await iosPage.evaluate(() => localStorage.getItem('presupuestoapp_ios_hint_dismissed'));
+            assert.strictEqual(dismissedOnIos, true, '#btnDismissIosHint debe ocultar el aviso en iOS');
+            assert.strictEqual(storedFlag, '1', 'Debe persistir presupuestoapp_ios_hint_dismissed en localStorage');
+            await iosPage.close();
+        });
     } finally {
         if (browser) await browser.close();
         if (serverProc) serverProc.kill();

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Calculadora de Tarifas y Presupuesto de Fletes</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,6 +11,7 @@
     <!-- PWA Manifest & Meta Tags -->
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#d32f2f">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="PresupuestoApp">
@@ -484,6 +485,21 @@
         <footer class="app-footer">
             PresupuestoApp · <span data-app-version>v1.1.0</span>
         </footer>
+    </div>
+
+    <!-- iOS Install Hint Banner -->
+    <div id="iosInstallHint" class="ios-install-hint hidden" role="status" aria-live="polite">
+        <span class="ios-install-text">En iPhone: toca <strong>Compartir</strong> y luego <strong>Agregar a inicio</strong> para instalar.</span>
+        <button type="button" id="btnDismissIosHint" class="btn-update-dismiss" aria-label="Cerrar aviso">Cerrar</button>
+    </div>
+
+    <!-- PWA Update Banner -->
+    <div id="updateBanner" class="update-banner hidden" role="status" aria-live="polite">
+        <span class="update-banner-text">Nueva versión disponible</span>
+        <div class="update-banner-actions">
+            <button type="button" id="btnDismissUpdate" class="btn-update-dismiss">Después</button>
+            <button type="button" id="btnUpdateApp" class="btn-update-now">Actualizar</button>
+        </div>
     </div>
 
     <!-- Notification Toast -->

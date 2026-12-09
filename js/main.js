@@ -146,9 +146,33 @@ async function setDBItem(key, value) {
     });
 }
 
-// Register Service Worker for PWA
+// Register Service Worker for PWA and non-intrusive update prompt
 function registerServiceWorker() {
+    const updateBanner = document.getElementById('updateBanner');
+    const btnUpdateApp = document.getElementById('btnUpdateApp');
+    const btnDismissUpdate = document.getElementById('btnDismissUpdate');
+
+    if (btnUpdateApp) {
+        btnUpdateApp.addEventListener('click', () => {
+            window.location.reload();
+        });
+    }
+    if (btnDismissUpdate && updateBanner) {
+        btnDismissUpdate.addEventListener('click', () => {
+            updateBanner.classList.add('hidden');
+        });
+    }
+
     if ('serviceWorker' in navigator) {
+        const hadController = !!navigator.serviceWorker.controller;
+        let updateBannerShown = false;
+
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (!hadController || updateBannerShown || !updateBanner) return;
+            updateBannerShown = true;
+            updateBanner.classList.remove('hidden');
+        });
+
         window.addEventListener('load', () => {
             navigator.serviceWorker.register('sw.js')
                 .then(reg => console.log('Service Worker registrado con éxito:', reg.scope))
@@ -188,6 +212,26 @@ function setupPwaInstall() {
         installBtn.classList.add('hidden');
         showToast('¡PresupuestoApp instalada con éxito!');
     });
+
+    // iOS Safari manual install hint (beforeinstallprompt is not supported on iOS)
+    const iosInstallHint = document.getElementById('iosInstallHint');
+    const btnDismissIosHint = document.getElementById('btnDismissIosHint');
+    if (iosInstallHint) {
+        const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        const dismissed = localStorage.getItem('presupuestoapp_ios_hint_dismissed') === '1';
+
+        if (isIos && !isStandalone && !dismissed) {
+            iosInstallHint.classList.remove('hidden');
+        }
+
+        if (btnDismissIosHint) {
+            btnDismissIosHint.addEventListener('click', () => {
+                iosInstallHint.classList.add('hidden');
+                localStorage.setItem('presupuestoapp_ios_hint_dismissed', '1');
+            });
+        }
+    }
 }
 
 // Setup Theme Toggle (Dark / Light)

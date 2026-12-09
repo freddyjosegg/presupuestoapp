@@ -2424,7 +2424,114 @@ input[id="exchangeRate"].rate-warning {
 }
 
 @media print {
-    .app-footer {
+    .app-footer,
+    .update-banner,
+    .ios-install-hint {
         display: none;
+    }
+}
+
+/* PWA Update Banner */
+.update-banner {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    z-index: 99990;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+    max-width: calc(100vw - 24px);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+.update-banner.hidden {
+    display: none;
+}
+
+.update-banner-text {
+    font-size: 0.88rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.update-banner-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-update-dismiss {
+    background: transparent;
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.btn-update-now {
+    background: #3b82f6;
+    border: 1px solid #3b82f6;
+    color: #ffffff;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-update-now:hover {
+    background: #2563eb;
+}
+
+/* iOS Safe Area, Input Zoom Prevention & Install Hint */
+.app-container {
+    padding-top: calc(16px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+}
+
+.ios-install-hint {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    z-index: 99980;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+    max-width: calc(100vw - 24px);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+.ios-install-hint.hidden {
+    display: none;
+}
+
+.ios-install-text {
+    font-size: 0.84rem;
+    line-height: 1.35;
+}
+
+@media (max-width: 768px) {
+    input[type="text"],
+    input[type="number"] {
+        font-size: 16px;
     }
 }
