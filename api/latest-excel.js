@@ -2,10 +2,9 @@ const fs = require('fs');
 const path = require('path');
 
 module.exports = (req, res) => {
-    // Enable CORS
-    res.setHeader('Access-Control-Allow-Credentials', true);
+    // Enable CORS (public read-only endpoint, no credentials)
     res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS');
     res.setHeader(
         'Access-Control-Allow-Headers',
         'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version'
@@ -13,6 +12,11 @@ module.exports = (req, res) => {
 
     if (req.method === 'OPTIONS') {
         res.status(200).end();
+        return;
+    }
+
+    if (req.method !== 'GET') {
+        res.status(405).json({ error: 'Método no permitido' });
         return;
     }
 
@@ -25,7 +29,7 @@ module.exports = (req, res) => {
 
         fs.readdir(dbDir, (err, files) => {
             if (err) {
-                return res.status(500).json({ error: 'No se pudo leer la carpeta DB', details: err.message });
+                return res.status(500).json({ error: 'No se pudo leer la carpeta DB' });
             }
 
             // Filter for Excel files, excluding temporary ones
@@ -68,6 +72,6 @@ module.exports = (req, res) => {
             });
         });
     } catch (error) {
-        return res.status(500).json({ error: 'Error interno de la serverless function', details: error.message });
+        return res.status(500).json({ error: 'Error interno de la serverless function' });
     }
 };

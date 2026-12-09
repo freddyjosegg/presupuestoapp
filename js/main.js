@@ -145,23 +145,24 @@ function setupPwaInstall() {
     const installBtn = document.getElementById('pwaInstallBtn');
     if (!installBtn) return;
     
+    installBtn.addEventListener('click', () => {
+        if (!deferredPrompt) return;
+        installBtn.classList.add('hidden');
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then((choiceResult) => {
+            if (choiceResult.outcome === 'accepted') {
+                console.log('El usuario aceptó la instalación de PresupuestoApp');
+            } else {
+                console.log('El usuario rechazó la instalación de PresupuestoApp');
+            }
+            deferredPrompt = null;
+        });
+    });
+
     window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
         deferredPrompt = e;
         installBtn.classList.remove('hidden');
-        
-        installBtn.addEventListener('click', () => {
-            installBtn.classList.add('hidden');
-            deferredPrompt.prompt();
-            deferredPrompt.userChoice.then((choiceResult) => {
-                if (choiceResult.outcome === 'accepted') {
-                    console.log('El usuario aceptó la instalación de PresupuestoApp');
-                } else {
-                    console.log('El usuario rechazó la instalación de PresupuestoApp');
-                }
-                deferredPrompt = null;
-            });
-        });
     });
     
     window.addEventListener('appinstalled', (evt) => {
@@ -218,8 +219,8 @@ function setupResetButton() {
         dimLargo.value = '';
         dimAncho.value = '';
         dimAlto.value = '';
-        valCubaje.textContent = '0.00';
-        valPesoFinal.textContent = '0.00';
+        valCubaje.textContent = '0.000';
+        valPesoFinal.textContent = '0.000';
         
         declaredValue.value = '55.00';
         if (embalajeInput) embalajeInput.value = '0.00';
@@ -497,6 +498,15 @@ function renderDropdownItems(items, listEl, inputEl) {
             inputEl.dataset.value = item.code;
             listEl.classList.remove('show');
             inputEl.parentElement.classList.remove('open');
+
+            // Reset filter visibility so reopening the dropdown shows all options
+            Array.from(listEl.children).forEach(el => {
+                if (el.classList.contains('no-results')) {
+                    el.style.display = 'none';
+                } else {
+                    el.style.display = '';
+                }
+            });
             
             if (inputEl === originInput) {
                 localStorage.setItem('presupuestoapp_origin', item.code);
@@ -686,8 +696,9 @@ function setupEventListeners() {
     
     // Sync bultos button
     btnSyncBultos.addEventListener('click', () => {
-        const totalW = parseFloat(weightInput.value) || 0;
-        const count = parseInt(bultosCount.value) || 1;
+        const totalW = Math.max(0, parseFloat(weightInput.value) || 0);
+        const count = Math.min(100, Math.max(1, parseInt(bultosCount.value) || 1));
+        bultosCount.value = String(count);
         const avgW = totalW / count;
         
         const inputs = bultosInputsContainer.querySelectorAll('input');
@@ -785,14 +796,22 @@ function setupDropdownUI(inputEl, listEl, getItemsFn) {
 
 // Handle Uploaded File
 function handleExcelFile(file) {
-    if (!file.name.endsWith('.xlsx') && !file.name.endsWith('.xlsm')) {
+    const lowerName = file.name.toLowerCase();
+    if (!lowerName.endsWith('.xlsx') && !lowerName.endsWith('.xlsm')) {
         showToast('Formato de archivo inválido. Utilice .xlsx o .xlsm', 'error');
+        excelFileInput.value = '';
         return;
     }
     
     updateStatus('loading', 'Cargando Excel subido...', file.name);
     
     const reader = new FileReader();
+    reader.onerror = () => {
+        console.error('Error reading uploaded file:', reader.error);
+        updateStatus('error', 'Error al leer archivo', 'No se pudo leer el archivo seleccionado');
+        showToast('No se pudo leer el archivo Excel seleccionado', 'error');
+        excelFileInput.value = '';
+    };
     reader.onload = async (e) => {
         try {
             const arrayBuffer = e.target.result;
@@ -833,6 +852,8 @@ function handleExcelFile(file) {
             console.error('Error parsing uploaded Excel:', err);
             updateStatus('error', 'Error al procesar Excel', 'El archivo no tiene el formato esperado');
             showToast('Error al parsear el archivo Excel. Verifica que sea la plantilla correcta.', 'error');
+        } finally {
+            excelFileInput.value = '';
         }
     };
     reader.readAsArrayBuffer(file);
@@ -840,7 +861,7 @@ function handleExcelFile(file) {
 
 // Sync the detailed bultos list inputs with the bultos count
 function syncBultosList() {
-    const count = Math.max(1, parseInt(bultosCount.value) || 1);
+    const count = Math.min(100, Math.max(1, parseInt(bultosCount.value) || 1));
     const totalW = Math.max(0, parseFloat(weightInput.value) || 0);
     const avgW = totalW / count;
     
@@ -914,12 +935,12 @@ function calculateAll() {
     }
     
     // Core parameters
-    const physWeight = parseFloat(weightInput.value) || 0;
-    const bCount = Math.max(1, parseInt(bultosCount.value) || 1);
+    const physWeight = Math.max(0, parseFloat(weightInput.value) || 0);
+    const bCount = Math.min(100, Math.max(1, parseInt(bultosCount.value) || 1));
     const exRate = parseFloat(exchangeRate.value);
     const hasValidRate = !isNaN(exRate) && exRate > 0;
-    const decVal = parseFloat(declaredValue.value) || 0;
-    const discPercent = parseFloat(discountPercent.value) || 0;
+    const decVal = Math.max(0, parseFloat(declaredValue.value) || 0);
+    const discPercent = Math.min(100, Math.max(0, parseFloat(discountPercent.value) || 0));
     const embalajeVal = Math.max(0, parseFloat(embalajeInput ? embalajeInput.value : 0) || 0);
     
     // Volumetric weight
@@ -947,10 +968,10 @@ function calculateAll() {
     
     // Calculate for each of the 4 combinations
     const results = {
-        origDir: runScenario('direccion', false, finalWeight, route.escala, decVal, discPercent, bCount, hasValidRate ? exRate : 0, embalajeVal),
-        origAge: runScenario('agencia', false, finalWeight, route.escala, decVal, discPercent, bCount, hasValidRate ? exRate : 0, embalajeVal),
-        destDir: runScenario('direccion', true, finalWeight, route.escala, decVal, discPercent, bCount, hasValidRate ? exRate : 0, embalajeVal),
-        destAge: runScenario('agencia', true, finalWeight, route.escala, decVal, discPercent, bCount, hasValidRate ? exRate : 0, embalajeVal)
+        origDir: runScenario('direccion', false, finalWeight, route.escala, decVal, discPercent, bCount, hasValidRate ? exRate : 0, embalajeVal, originCode),
+        origAge: runScenario('agencia', false, finalWeight, route.escala, decVal, discPercent, bCount, hasValidRate ? exRate : 0, embalajeVal, originCode),
+        destDir: runScenario('direccion', true, finalWeight, route.escala, decVal, discPercent, bCount, hasValidRate ? exRate : 0, embalajeVal, originCode),
+        destAge: runScenario('agencia', true, finalWeight, route.escala, decVal, discPercent, bCount, hasValidRate ? exRate : 0, embalajeVal, originCode)
     };
     
     // Store calculations in state for receipt rendering
@@ -977,7 +998,7 @@ function calculateAll() {
 }
 
 // Single scenario calculation wrapper delegating to shared pure engine in calc.js
-function runScenario(tariffType, isCOD, weight, escala, declaredVal, discPercent, count, exRate, embalajeVal = 0) {
+function runScenario(tariffType, isCOD, weight, escala, declaredVal, discPercent, count, exRate, embalajeVal = 0, originCode = '') {
     return runCalcScenario({
         tariffs: appState.tariffs,
         constants: appState.constants,
@@ -994,7 +1015,8 @@ function runScenario(tariffType, isCOD, weight, escala, declaredVal, discPercent
         useCar: chkCar.checked,
         useCarf: chkCarf.checked,
         useContenedor: chkContenedor.checked,
-        embalajeVal
+        embalajeVal,
+        originCode
     });
 }
 
@@ -1159,8 +1181,12 @@ function getSummaryText(opt) {
     if (res.igtfVal > 0) text += `IGTF (3%): $${roundHalfUp(res.igtfVal, 2)}\n`;
     text += `-----------------------------------\n`;
     text += `TOTAL ($): $${roundHalfUp(res.totalUSDSinIgtf, 2)} ($${roundHalfUp(res.totalUSD, 2)} con IGTF)\n`;
-    text += `TOTAL (Bs.): Bs. ${formatBs(res.totalBs)}\n`;
-    text += `Tasa de cambio: Bs. ${formatBs(res.exRate)}/$\n`;
+    if (res.exRate > 0) {
+        text += `TOTAL (Bs.): Bs. ${formatBs(res.totalBs)}\n`;
+        text += `Tasa de cambio: Bs. ${formatBs(res.exRate)}/$\n`;
+    } else {
+        text += `TOTAL (Bs.): N/A (sin tasa de cambio)\n`;
+    }
     text += `Generado por PresupuestoApp`;
     return text;
 }

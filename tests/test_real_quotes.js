@@ -31,6 +31,15 @@ function loadFullDatabase() {
     const sheet_cf = workbook.Sheets['CONSULTA FLETE USD'];
     const sheet_dir = workbook.Sheets['TARIFA ENTREGA A DIRECCION USD'];
     const sheet_age = workbook.Sheets['TARIFA CONSIGNADO AGENCIA USD'];
+    [sheet_cf, sheet_dir, sheet_age].forEach(sheet => {
+        if (sheet && sheet['!ref']) {
+            const parts = sheet['!ref'].split(':');
+            if (parts.length === 2) {
+                const endRow = parts[1].replace(/^[A-Z]+/i, '');
+                sheet['!ref'] = `A1:P${endRow}`;
+            }
+        }
+    });
 
     const cfRows = XLSX.utils.sheet_to_json(sheet_cf, { header: 1 });
     const routes = {};
@@ -45,18 +54,31 @@ function loadFullDatabase() {
     }
 
     const originsSet = new Set();
-    const destSet = new Set();
+    let startedOrig = false;
     for (let i = 2; i < cfRows.length; i++) {
         const row = cfRows[i];
-        if (!row) continue;
-        if (row[8]) {
-            const c = String(row[8]).trim().toUpperCase();
-            if (c !== 'O' && c !== 'ORIGEN') originsSet.add(c);
+        const c = row && row[8] ? String(row[8]).trim().toUpperCase() : null;
+        if (!c) {
+            if (startedOrig) break;
+            continue;
         }
-        if (row[12]) {
-            const c = String(row[12]).trim().toUpperCase();
-            if (c !== 'O' && c !== 'DESTINO') destSet.add(c);
+        if (c === 'O' || c === 'ORIGEN') continue;
+        startedOrig = true;
+        originsSet.add(c);
+    }
+
+    const destSet = new Set();
+    let startedDest = false;
+    for (let i = 2; i < cfRows.length; i++) {
+        const row = cfRows[i];
+        const c = row && row[12] ? String(row[12]).trim().toUpperCase() : null;
+        if (!c) {
+            if (startedDest) break;
+            continue;
         }
+        if (c === 'O' || c === 'DESTINO') continue;
+        startedDest = true;
+        destSet.add(c);
     }
 
     const getCellValue = (sheet, address, defaultValue) => {

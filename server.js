@@ -97,9 +97,18 @@ const server = https.createServer(options, (req, res) => {
     let filePath = cleanUrl === '/' ? './index.html' : '.' + cleanUrl;
     filePath = path.resolve(__dirname, filePath);
 
-    // Security check: ensure filePath stays strictly inside workspace
+    // Security check: ensure filePath stays strictly inside workspace and block sensitive/hidden files
     const workspacePrefix = __dirname.endsWith(path.sep) ? __dirname : __dirname + path.sep;
     if (filePath !== __dirname && !filePath.startsWith(workspacePrefix)) {
+        res.statusCode = 403;
+        res.end('Acceso denegado');
+        return;
+    }
+
+    const relPath = path.relative(__dirname, filePath);
+    const segments = relPath.split(path.sep);
+    const blockedNames = new Set(['key.pem', 'cert.pem', 'node_modules', 'server.js', 'package.json', 'package-lock.json']);
+    if (segments.some(seg => seg.startsWith('.') || blockedNames.has(seg))) {
         res.statusCode = 403;
         res.end('Acceso denegado');
         return;
@@ -108,23 +117,26 @@ const server = https.createServer(options, (req, res) => {
     const extname = String(path.extname(filePath)).toLowerCase();
     const contentType = MIME_TYPES[extname] || 'application/octet-stream';
 
-    fs.readFile(filePath, (error, content) => {
-        if (error) {
-            if (error.code === 'ENOENT') {
-                res.writeHead(404, { 'Content-Type': 'text/html' });
-                res.end('<h1>404 Archivo no encontrado</h1>', 'utf-8');
-            } else {
+    fs.stat(filePath, (statErr, stats) => {
+        if (statErr || !stats.isFile()) {
+            res.writeHead(404, { 'Content-Type': 'text/html' });
+            res.end('<h1>404 Archivo no encontrado</h1>', 'utf-8');
+            return;
+        }
+        fs.readFile(filePath, (error, content) => {
+            if (error) {
                 res.writeHead(500);
                 res.end(`Error de servidor: ${error.code} ..\n`);
+            } else {
+                res.writeHead(200, { 'Content-Type': contentType });
+                res.end(content);
             }
-        } else {
-            res.writeHead(200, { 'Content-Type': contentType });
-            res.end(content);
-        }
+        });
     });
 });
 
-server.listen(PORT, () => {
+const HOST = process.env.HOST || '127.0.0.1';
+server.listen(PORT, HOST, () => {
     console.log(`\n==================================================`);
     console.log(`PresupuestoApp (HTTPS) está corriendo en:`);
     console.log(`👉 https://localhost:${PORT}`);

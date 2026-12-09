@@ -1,4 +1,4 @@
-const CACHE_NAME = 'presupuestoapp-v22';
+const CACHE_NAME = 'presupuestoapp-v23';
 const ASSETS = [
     './',
     'index.html',
@@ -44,8 +44,16 @@ self.addEventListener('fetch', (e) => {
     const url = new URL(e.request.url);
 
     // Skip caching for API requests and Excel file downloads to let the app handle updates
-    if (url.pathname.startsWith('/api/') || url.pathname.endsWith('.xlsm') || url.pathname.endsWith('.xlsx') || url.hostname.includes('dolarapi.com')) {
-        e.respondWith(fetch(e.request));
+    const lowerPath = url.pathname.toLowerCase();
+    if (url.pathname.startsWith('/api/') || lowerPath.endsWith('.xlsm') || lowerPath.endsWith('.xlsx') || url.hostname.includes('dolarapi.com')) {
+        e.respondWith(
+            fetch(e.request).catch(() => new Response('Sin conexión', { status: 503, statusText: 'Offline' }))
+        );
+        return;
+    }
+
+    // Only apply cache strategy to same-origin static assets
+    if (url.origin !== self.location.origin) {
         return;
     }
 

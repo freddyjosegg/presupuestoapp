@@ -23,6 +23,15 @@ function loadLocalDatabase() {
 
     const sheet_dir = workbook.Sheets['TARIFA ENTREGA A DIRECCION USD'];
     const sheet_age = workbook.Sheets['TARIFA CONSIGNADO AGENCIA USD'];
+    [sheet_dir, sheet_age].forEach(sheet => {
+        if (sheet && sheet['!ref']) {
+            const parts = sheet['!ref'].split(':');
+            if (parts.length === 2) {
+                const endRow = parts[1].replace(/^[A-Z]+/i, '');
+                sheet['!ref'] = `A1:P${endRow}`;
+            }
+        }
+    });
 
     const getCellValue = (sheet, address, defaultValue) => {
         const cell = sheet[address];

@@ -53,7 +53,8 @@ export function runScenario({
     useCar,
     useCarf,
     useContenedor,
-    embalajeVal = 0
+    embalajeVal = 0,
+    originCode = ''
 }) {
     const list = tariffs[tariffType];
 
@@ -109,23 +110,25 @@ export function runScenario({
     // 8. Subtotal (Base Imponible)
     const subtotal = netFreight + tdgVal + gcdVal + carVal + carfVal + seguroVal + containerVal + embalajeCost;
 
-    // 9. IVA (16%)
+    // 9. IVA (16%, exento 0% para origen MTA / Porlamar según CONSULTA FLETE USD!AK14)
     // Excel: TRUNC(subtotal * 0.16, 3)
-    const ivaVal = truncDec(subtotal * 0.16, 3);
-
+    const isTaxExempt = String(originCode).trim().toUpperCase() === 'MTA';
+    const ivaVal = isTaxExempt ? 0 : truncDec(subtotal * 0.16, 3);
+    
     // 10. Franqueo Postal (IPOSTEL 10%)
     // Only applies to individual bultos <= 30 kg
     let franqueoVal = 0;
     if (bultos && bultos.length > 0) {
-        // Total weight sum for proportional weight sharing
+        // Total weight sum for proportional weight sharing (Excel uses MAX(phys, vol) = weight)
         const sumBultosWeight = bultos.reduce((a, b) => a + b, 0);
-
+        const denomWeight = Math.max(sumBultosWeight, weight);
+        
         let sumFranqueo = 0;
-        if (sumBultosWeight > 0) {
+        if (sumBultosWeight > 0 && denomWeight > 0) {
             bultos.forEach(bw => {
                 if (bw <= 30) {
                     // Proportional Base Freight portion for this package
-                    const propBaseFreight = (bw / sumBultosWeight) * baseFreight;
+                    const propBaseFreight = (bw / denomWeight) * baseFreight;
                     // 10% of that portion
                     sumFranqueo += propBaseFreight * 0.1;
                 }

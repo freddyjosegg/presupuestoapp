@@ -65,36 +65,44 @@ self.onmessage = function (e) {
         }
         console.log('[Worker] Rutas parseadas con éxito:', Object.keys(routes).length);
         
-        // Parse origins
+        // Parse origins (stop at first blank row after catalog starts to skip auxiliary VLOOKUP tables)
         console.log('[Worker] Parseando orígenes...');
         const originsMap = new Map();
+        let startedOrigins = false;
         for (let i = 2; i < cfRows.length; i++) {
             const row = cfRows[i];
-            if (!row) continue;
-            const code = row[8] ? String(row[8]).trim().toUpperCase() : null;
+            const code = row && row[8] ? String(row[8]).trim().toUpperCase() : null;
+            if (!code) {
+                if (startedOrigins) break;
+                continue;
+            }
+            if (code === 'O' || code === 'ORIGEN') continue;
+
+            startedOrigins = true;
             const name = row[9] ? String(row[9]).trim() : null;
             const reparte = row[10] ? String(row[10]).trim() : '';
-            
-            if (code && code !== 'O' && code !== 'ORIGEN') {
-                originsMap.set(code, { code, name: name || code, reparte });
-            }
+            originsMap.set(code, { code, name: name || code, reparte });
         }
         const origins = Array.from(originsMap.values()).sort((a, b) => a.name.localeCompare(b.name));
         console.log('[Worker] Orígenes parseados con éxito:', origins.length);
         
-        // Parse destinations
+        // Parse destinations (stop at first blank row after catalog starts to skip auxiliary VLOOKUP tables)
         console.log('[Worker] Parseando destinos...');
         const destMap = new Map();
+        let startedDest = false;
         for (let i = 2; i < cfRows.length; i++) {
             const row = cfRows[i];
-            if (!row) continue;
-            const code = row[12] ? String(row[12]).trim().toUpperCase() : null;
+            const code = row && row[12] ? String(row[12]).trim().toUpperCase() : null;
+            if (!code) {
+                if (startedDest) break;
+                continue;
+            }
+            if (code === 'O' || code === 'DESTINO') continue;
+
+            startedDest = true;
             const name = row[13] ? String(row[13]).trim() : null;
             const reparte = row[14] ? String(row[14]).trim() : '';
-            
-            if (code && code !== 'O' && code !== 'DESTINO') {
-                destMap.set(code, { code, name: name || code, reparte });
-            }
+            destMap.set(code, { code, name: name || code, reparte });
         }
         const destinations = Array.from(destMap.values()).sort((a, b) => a.name.localeCompare(b.name));
         console.log('[Worker] Destinos parseados con éxito:', destinations.length);
