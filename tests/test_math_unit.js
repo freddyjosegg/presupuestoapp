@@ -2,132 +2,7 @@ const assert = require('assert');
 const path = require('path');
 const fs = require('fs');
 const XLSX = require('../js/xlsx.full.min.js');
-
-// === IMPORTAR FUNCIONES MATEMÁTICAS A PROBAR ===
-function roundHalfUpNum(val, decimals = 2) {
-    if (val === undefined || val === null || isNaN(val)) return 0;
-    const factor = Math.pow(10, decimals);
-    return Math.round((val + 1e-9) * factor) / factor;
-}
-
-function truncDec(val, decimals = 3) {
-    if (val === undefined || val === null || isNaN(val)) return 0;
-    const factor = Math.pow(10, decimals);
-    return Math.floor((val + 1e-9) * factor) / factor;
-}
-
-function roundUpDec(val, decimals = 3) {
-    if (val === undefined || val === null || isNaN(val)) return 0;
-    const factor = Math.pow(10, decimals);
-    const res = Math.ceil((val - 1e-9) * factor) / factor;
-    return res === 0 ? 0 : res;
-}
-
-function runScenario(tariffs, constants, bultos, tariffType, isCOD, weight, escala, declaredVal, discPercent, count, exRate, useSeguro, useCar, useCarf, useContenedor, embalajeVal = 0) {
-    const list = tariffs[tariffType];
-    
-    // 1. Base Freight Lookup
-    let baseFreight = 0;
-    if (list && list.length > 0) {
-        const matchedRow = list.find(r => r.limit >= weight);
-        if (matchedRow) {
-            baseFreight = matchedRow[escala] || 0;
-        } else {
-            baseFreight = list[list.length - 1][escala] || 0;
-        }
-    }
-    
-    // 2. Discount
-    const hasDiscount = discPercent > 0;
-    const discountVal = hasDiscount ? baseFreight * (discPercent / 100) : 0;
-    const netFreight = roundUpDec(baseFreight - discountVal, 3);
-    
-    // 3. TDG
-    const applyTdg = weight > 160;
-    const tdgVal = applyTdg ? constants.tdgBase : 0;
-    
-    // 4. GCD
-    let gcdVal = 0;
-    if (isCOD) {
-        gcdVal = Math.max(netFreight * 0.1, constants.gcdMin);
-    }
-    
-    // 5. CAR / CARF
-    const carVal = useCar ? constants.carBase : 0;
-    const carfVal = useCarf ? constants.carfBase : 0;
-    
-    // 6. Seguro
-    let seguroVal = 0;
-    if (useSeguro && declaredVal > 0) {
-        if (declaredVal <= 55) {
-            seguroVal = constants.seguroMin;
-        } else {
-            seguroVal = declaredVal * (constants.seguroRate / 100);
-        }
-        seguroVal = roundUpDec(seguroVal, 3);
-    }
-    
-    // 7. Contenedor
-    const containerVal = useContenedor ? (baseFreight * 0.1) : 0;
-    
-    // 7.1 Embalajes Varios
-    const embalajeCost = roundUpDec(embalajeVal, 2);
-
-    // 8. Subtotal
-    const subtotal = netFreight + tdgVal + gcdVal + carVal + carfVal + seguroVal + containerVal + embalajeCost;
-    
-    // 9. IVA
-    const ivaVal = truncDec(subtotal * 0.16, 3);
-    
-    // 10. Franqueo Postal
-    let franqueoVal = 0;
-    if (bultos && bultos.length > 0) {
-        const sumBultosWeight = bultos.reduce((a, b) => a + b, 0) || 1;
-        let sumFranqueo = 0;
-        bultos.forEach(bw => {
-            if (bw <= 30) {
-                const propBaseFreight = (bw / sumBultosWeight) * baseFreight;
-                sumFranqueo += propBaseFreight * 0.1;
-            }
-        });
-        franqueoVal = roundUpDec(sumFranqueo, 3);
-    }
-    
-    // 11. IGTF
-    const rawIgtfBase = subtotal + ivaVal + franqueoVal;
-    const igtfBase = roundHalfUpNum(rawIgtfBase, 2);
-    const igtfVal = igtfBase * 0.03;
-    
-    // 12. Totales
-    const totalUSD = igtfBase + igtfVal;
-    
-    const fleteBs = roundUpDec(netFreight * exRate, 3);
-    const compBs = roundUpDec((tdgVal + gcdVal + carVal + carfVal + seguroVal + containerVal + embalajeCost) * exRate, 3);
-    const taxBs = roundUpDec((ivaVal + franqueoVal) * exRate, 3);
-    
-    const totalBsRaw = roundUpDec(fleteBs + compBs + taxBs, 3);
-    const totalBs = roundHalfUpNum(totalBsRaw, 2);
-    
-    return {
-        baseFreight,
-        discountVal,
-        netFreight,
-        tdgVal,
-        gcdVal,
-        carVal,
-        carfVal,
-        seguroVal,
-        containerVal,
-        embalajeVal: embalajeCost,
-        subtotal,
-        ivaVal,
-        franqueoVal,
-        igtfVal,
-        totalUSDSinIgtf: igtfBase,
-        totalUSD,
-        totalBs
-    };
-}
+const { roundUpDec, runScenario } = require('../js/calc.js');
 
 // === CARGAR BASE DE DATOS LOCAL ===
 function loadLocalDatabase() {
@@ -166,6 +41,16 @@ function loadLocalDatabase() {
         containerMin: getCellValue(sheet_dir, 'O40', 0.75)
     };
 
+    const parseTariffLimit = (label, fallbackCell) => {
+        const match = label.match(/(\d+(?:[.,]\d+)?)/);
+        if (match) {
+            const parsed = parseFloat(match[1].replace(',', '.'));
+            if (!isNaN(parsed)) return parsed;
+        }
+        const fallback = parseFloat(fallbackCell);
+        return isNaN(fallback) ? NaN : fallback;
+    };
+
     const parseTariffRows = (sheet) => {
         const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
         const tariffsList = [];
@@ -173,16 +58,9 @@ function loadLocalDatabase() {
             const row = rows[i];
             if (!row) continue;
             const label = row[0] ? String(row[0]).trim() : '';
-            const limitVal = parseFloat(row[1]);
             if (!label) continue;
-            let limit = limitVal;
-            if (isNaN(limitVal)) {
-                if (label.includes('0,500') || label.includes('0.500')) {
-                    limit = 0.5;
-                } else {
-                    continue;
-                }
-            }
+            const limit = parseTariffLimit(label, row[1]);
+            if (isNaN(limit)) continue;
             tariffsList.push({
                 label,
                 limit,
@@ -212,7 +90,12 @@ function testMath() {
     // --- Caso 1: Caso Base con 40kg, Origen Dirección, Escala Y03, Valor Declarado $55, Tasa de cambio 36.50 ---
     console.log('Ejecutando Caso 1 (40kg, Y03, con Seguro Mínimo)...');
     const bultos1 = [40];
-    const res1 = runScenario(tariffs, constants, bultos1, 'direccion', false, 40, 'Y03', 55, 0, 1, 36.50, true, false, false, false);
+    const res1 = runScenario({
+        tariffs, constants, bultos: bultos1,
+        tariffType: 'direccion', isCOD: false, weight: 40, escala: 'Y03',
+        declaredVal: 55, discPercent: 0, count: 1, exRate: 36.50,
+        useSeguro: true, useCar: false, useCarf: false, useContenedor: false
+    });
     // Valores de tarifa esperados para Y03 en rango de 40kg:
     // flete base para 40kg en Y03 es $98.65
     assert.ok(Math.abs(res1.baseFreight - 98.65) < 0.01, 'Flete base incorrecto');
@@ -235,10 +118,15 @@ function testMath() {
     // totalBs = roundHalfUp(4251.338, 2) = 4251.34
     assert.ok(Math.abs(res1.totalBs - 4251.34) < 0.1, 'Total Bolívares incorrecto para el Caso 1');
 
-    // --- Caso 2: Peso > 160kg (Aplica TDG), con CAR, CARF, Contenedor y Descuento del 10% ---
-    console.log('Ejecutando Caso 2 (200kg, Y01, con TDG, Contenedor, CAR/CARF y 10% Descuento)...');
+    // --- Caso 2: Peso > 160kg (Aplica TDG), con CAR (excluyente con CARF), Contenedor y Descuento del 10% ---
+    console.log('Ejecutando Caso 2 (200kg, Y01, con TDG, Contenedor, CAR y 10% Descuento)...');
     const bultos2 = [200];
-    const res2 = runScenario(tariffs, constants, bultos2, 'direccion', false, 200, 'Y01', 0, 10, 1, 38.20, false, true, true, true);
+    const res2 = runScenario({
+        tariffs, constants, bultos: bultos2,
+        tariffType: 'direccion', isCOD: false, weight: 200, escala: 'Y01',
+        declaredVal: 0, discPercent: 10, count: 1, exRate: 38.20,
+        useSeguro: false, useCar: true, useCarf: false, useContenedor: true
+    });
     
     // Si peso es 200kg, el flete base para Y01 es $159.56
     // Descuento 10% = 15.956
@@ -250,14 +138,29 @@ function testMath() {
     assert.ok(Math.abs(res2.tdgVal - 0.6) < 0.01, 'Trámite de guía incorrecto');
     // Contenedor: 10% del Flete Base = 15.956
     assert.ok(Math.abs(res2.containerVal - 15.956) < 0.01, 'Cargo por contenedor incorrecto');
-    // CAR (1.2) y CARF (1.8)
+    // CAR (1.2) activo y CARF (0) inactivo
     assert.ok(Math.abs(res2.carVal - 1.2) < 0.01, 'CAR incorrecto');
-    assert.ok(Math.abs(res2.carfVal - 1.8) < 0.01, 'CARF incorrecto');
+    assert.strictEqual(res2.carfVal, 0, 'CARF debe ser 0 cuando solo CAR está activo');
+
+    // Invariante de exclusión mutua: si ambos llegan true, CARF permanece en 0
+    const res2Mutex = runScenario({
+        tariffs, constants, bultos: bultos2,
+        tariffType: 'direccion', isCOD: false, weight: 200, escala: 'Y01',
+        declaredVal: 0, discPercent: 10, count: 1, exRate: 38.20,
+        useSeguro: false, useCar: true, useCarf: true, useContenedor: true
+    });
+    assert.ok(Math.abs(res2Mutex.carVal - 1.2) < 0.01, 'CAR debe prevalecer');
+    assert.strictEqual(res2Mutex.carfVal, 0, 'CARF debe anularse si CAR también es true');
 
     // --- Caso 3: Bulto pequeño (<= 30kg) donde IPOSTEL (10%) sí aplica ---
     console.log('Ejecutando Caso 3 (15kg, Y02, con IPOSTEL)...');
     const bultos3 = [15];
-    const res3 = runScenario(tariffs, constants, bultos3, 'direccion', false, 15, 'Y02', 0, 0, 1, 36.50, false, false, false, false);
+    const res3 = runScenario({
+        tariffs, constants, bultos: bultos3,
+        tariffType: 'direccion', isCOD: false, weight: 15, escala: 'Y02',
+        declaredVal: 0, discPercent: 0, count: 1, exRate: 36.50,
+        useSeguro: false, useCar: false, useCarf: false, useContenedor: false
+    });
     
     // Flete base de 15kg en Y02 = $45.60 (referencia aproximada)
     // Franqueo: 10% de flete base ($45.60 * 0.1) = $4.56 ya que bulto es <= 30
@@ -266,7 +169,12 @@ function testMath() {
     // --- Caso 4: Embalajes Varios ($15.50) con IVA y conversión a Bs ---
     console.log('Ejecutando Caso 4 (Embalajes Varios de $15.50)...');
     const bultos4 = [40];
-    const res4 = runScenario(tariffs, constants, bultos4, 'direccion', false, 40, 'Y03', 0, 0, 1, 36.50, false, false, false, false, 15.50);
+    const res4 = runScenario({
+        tariffs, constants, bultos: bultos4,
+        tariffType: 'direccion', isCOD: false, weight: 40, escala: 'Y03',
+        declaredVal: 0, discPercent: 0, count: 1, exRate: 36.50,
+        useSeguro: false, useCar: false, useCarf: false, useContenedor: false, embalajeVal: 15.50
+    });
     // Subtotal esperado: flete (98.65) + embalaje (15.50) = 114.15
     assert.ok(Math.abs(res4.embalajeVal - 15.50) < 0.01, 'Monto de embalaje incorrecto');
     assert.ok(Math.abs(res4.subtotal - 114.15) < 0.01, 'Subtotal con embalaje incorrecto');
@@ -281,6 +189,35 @@ function testMath() {
     // taxBs: roundup(18.264 * 36.50, 3) = roundup(666.636, 3) = 666.636
     // totalBsRaw = roundup(3600.725 + 565.750 + 666.636, 3) = roundup(4833.111, 3) = 4833.111 -> 4833.11
     assert.ok(Math.abs(res4.totalBs - 4833.11) < 0.1, 'Total Bs con embalaje incorrecto');
+
+    // --- Caso 5: Tarifas > 250 kg en Agencia y corrección fila 251/252 kg en Dirección ---
+    console.log('Ejecutando Caso 5 (Agencia 251/500/5000 kg y Dirección 251/252 kg)...');
+    assert.strictEqual(tariffs.direccion.length, 5001, 'Dirección debe cargar 5001 filas (0.5..5000 kg)');
+    assert.strictEqual(tariffs.agencia.length, 5001, 'Agencia debe cargar 5001 filas (0.5..5000 kg)');
+
+    const resDir251 = runScenario({
+        tariffs, constants, bultos: [251],
+        tariffType: 'direccion', isCOD: false, weight: 251, escala: 'Y01',
+        declaredVal: 0, discPercent: 0, count: 1, exRate: 36.50,
+        useSeguro: false, useCar: false, useCarf: false, useContenedor: false
+    });
+    const resDir252 = runScenario({
+        tariffs, constants, bultos: [252],
+        tariffType: 'direccion', isCOD: false, weight: 252, escala: 'Y01',
+        declaredVal: 0, discPercent: 0, count: 1, exRate: 36.50,
+        useSeguro: false, useCar: false, useCarf: false, useContenedor: false
+    });
+    assert.ok(Math.abs(resDir251.baseFreight - 179.96) < 0.01, 'Dirección 251 kg Y01 debe ser $179.96');
+    assert.ok(Math.abs(resDir252.baseFreight - 180.36) < 0.01, 'Dirección 252 kg Y01 debe ser $180.36');
+
+    const resAge5000 = runScenario({
+        tariffs, constants, bultos: [5000],
+        tariffType: 'agencia', isCOD: false, weight: 5000, escala: 'Y03',
+        declaredVal: 55, discPercent: 0, count: 1, exRate: 0,
+        useSeguro: true, useCar: false, useCarf: false, useContenedor: false
+    });
+    assert.ok(Math.abs(resAge5000.baseFreight - 3443.42) < 0.01, 'Agencia 5000 kg Y03 debe coincidir con Excel ($3443.42)');
+    assert.ok(Math.abs(resAge5000.totalUSDSinIgtf - 3997.10) < 0.02, 'Agencia 5000 kg Y03 total sin IGTF debe coincidir con Excel ($3997.10)');
 
     console.log('✅ TODAS LAS PRUEBAS UNITARIAS MATEMÁTICAS PASARON EXITOSAMENTE.');
 }

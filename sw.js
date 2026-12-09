@@ -1,8 +1,9 @@
-const CACHE_NAME = 'presupuestoapp-v20';
+const CACHE_NAME = 'presupuestoapp-v22';
 const ASSETS = [
     './',
     'index.html',
     'css/style.css',
+    'js/calc.js',
     'js/main.js',
     'js/worker.js',
     'js/xlsx.full.min.js',

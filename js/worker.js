@@ -140,6 +140,17 @@ self.onmessage = function (e) {
     }
 };
 
+// Helper: Extract numeric weight limit from column A ("Hasta 0,500", "Hasta 5000") with column B fallback
+function parseTariffLimit(label, fallbackCell) {
+    const match = label.match(/(\d+(?:[.,]\d+)?)/);
+    if (match) {
+        const parsed = parseFloat(match[1].replace(',', '.'));
+        if (!isNaN(parsed)) return parsed;
+    }
+    const fallback = parseFloat(fallbackCell);
+    return isNaN(fallback) ? NaN : fallback;
+}
+
 // Helper: Parse tariff rows
 function parseTariffRows(sheet) {
     console.log('[Worker - parseTariffRows] Llamando a sheet_to_json...');
@@ -152,18 +163,10 @@ function parseTariffRows(sheet) {
         if (!row) continue;
         
         const label = row[0] ? String(row[0]).trim() : '';
-        const limitVal = parseFloat(row[1]);
-        
         if (!label) continue;
         
-        let limit = limitVal;
-        if (isNaN(limitVal)) {
-            if (label.includes('0,500') || label.includes('0.500')) {
-                limit = 0.5;
-            } else {
-                continue;
-            }
-        }
+        const limit = parseTariffLimit(label, row[1]);
+        if (isNaN(limit)) continue;
         
         tariffsList.push({
             label,
